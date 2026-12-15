@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cal Lab 18</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Cal Lab — virtual calibration bench (Kuphaldt ch.18). Built on the Loop Lab engine (ch.13). SI units. */
+:root{
+  --bg:#0F151B; --surface:#18212A; --sunk:#0A0F14; --ink:#ECEFF1; --muted:#9AA6B1; --line:#2E3946;
+  --amber:#F2A33A; --on-amber:#1B1206; --teal:#5FB8A8; --teal-ink:#6FC7B7; --ok:#6CC08B; --bad:#EF6A5E; --unc:#E2C34A;
+  --font-body:"Golos Text",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  --font-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace; color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg)}
+body{color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;touch-action:manipulation}
+input{font:inherit;color:var(--ink)}
+:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+p{margin:0} h1,h2{margin:0}
+.top{position:sticky;top:0;z-index:6;background:#0b1116;border-bottom:1px solid var(--line)}
+.top-in{max-width:1240px;margin-inline:auto;display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 8px) 14px 8px}
+.top-in .tt{flex:1;min-width:0;display:grid;line-height:1.2}.top-in .tt b{font-size:16px}.top-in .tt span{font:600 11.5px var(--font-mono);color:var(--muted)}
+.ib{min-height:38px;border-radius:9px;border:1.5px solid var(--line);background:transparent;padding:0 12px;font:700 13px var(--font-mono);cursor:pointer}
+.tabs{max-width:1240px;margin-inline:auto;display:flex;gap:6px;padding:0 14px 8px;overflow-x:auto}
+.tabs button{flex:none;min-height:36px;padding:0 14px;border-radius:8px;border:1.5px solid var(--line);background:var(--surface);font:700 13px var(--font-body);cursor:pointer}
+.tabs button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.main{max-width:1240px;margin-inline:auto;padding:12px 14px 120px;display:grid;gap:14px}
+@media (min-width:1100px){.main{grid-template-columns:minmax(0,1fr) 380px;align-items:start}.sheet{position:sticky;top:110px;max-height:calc(100vh - 124px);overflow:auto}}
+.deskw{overflow-x:auto;border-radius:14px;border:1px solid var(--line);background:#1a1512;-webkit-overflow-scrolling:touch}
+svg#desk{display:block;width:100%;min-width:860px;height:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+svg text{font-family:var(--font-mono)}
+.status{font:600 13.5px/1.4 var(--font-body);color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.status b{color:var(--amber)}
+.sheet{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:grid;gap:12px;align-content:start}
+.eyebrow{font:700 12px/1.3 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.h2{font:800 21px/1.2 var(--font-body)}
+.muted{color:var(--muted)} .small{font-size:14px}
+.mono{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
+.steps{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.steps li{display:grid;grid-template-columns:26px 1fr;gap:8px;font-size:14.5px;line-height:1.4}
+.steps li i{font-style:normal;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--font-mono);border:1.5px solid var(--line);color:var(--muted)}
+.steps li.ok i{background:var(--ok);border-color:var(--ok);color:#0b1014}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{font:700 10px/1.2 var(--font-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:5px 3px;border-bottom:1px solid var(--line)}
+table.t td{padding:4px 3px;border-bottom:1px solid var(--line)}
+.cell{width:100%;min-width:56px;min-height:34px;border-radius:7px;border:1.5px solid var(--line);background:var(--bg);padding:2px 6px;font-family:var(--font-mono);font-size:13px}
+.cell.act{border-color:var(--amber)} .cell.ok{border-color:var(--ok)} .cell.bad{border-color:var(--bad)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:700;font-size:15px;cursor:pointer;background:var(--amber);color:var(--on-amber)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn.small{padding:6px 12px;min-height:36px;font-size:13.5px}
+.btn.wide{width:100%}
+.btn[disabled]{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.opt{display:flex;gap:10px;width:100%;min-height:42px;text-align:left;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:14.5px}
+.opt.right{border-color:var(--ok);background:rgba(108,192,139,.12)} .opt.wrong{border-color:var(--bad)}
+.opt[disabled]{cursor:default}
+.fb{border-radius:10px;padding:10px 12px;font-size:14px;border:1.5px solid}
+.fb.ok{border-color:var(--ok);background:rgba(108,192,139,.1)} .fb.err{border-color:var(--bad);background:rgba(239,106,94,.08)} .fb.info{border-color:var(--line);background:var(--bg)}
+.fb .h{display:block;font-weight:700}
+.field-in{width:100%;min-height:42px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);padding:6px 10px}
+/* action menu */
+.menu{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:10px 12px calc(env(safe-area-inset-bottom,0px) + 12px);background:rgba(10,15,20,.97);border-top:2px solid var(--amber);animation:up .2s ease}
+@keyframes up{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}
+.menu-in{max-width:760px;margin-inline:auto;display:grid;gap:8px}
+.menu-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 12px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--amber)}
+.menu-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px}
+.menu-b button{min-height:46px;border-radius:9px;border:1.5px solid var(--line);background:var(--surface);font:600 14px var(--font-body);cursor:pointer;text-align:left;padding:6px 10px}
+.menu-b button:hover{border-color:var(--amber)}
+.toast{position:fixed;left:0;right:0;margin-inline:auto;top:calc(env(safe-area-inset-top,0px) + 70px);z-index:30;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--bg);font-weight:700;font-size:14.5px;padding:10px 16px;border-radius:10px;text-align:center}
+.toast.bad{background:var(--bad);color:#fff}
+/* desk svg */
+.term{cursor:pointer}
+.term circle.r{stroke-width:3}
+.term:hover circle.r{stroke:#F2A33A}
+.dev{cursor:pointer}
+.dev:hover > .body{stroke:#F2A33A}
+.wirep{fill:none;stroke-width:5;stroke-linecap:round;cursor:pointer}
+.wirep.new{stroke-dasharray:1200;stroke-dashoffset:1200;animation:draw .5s ease forwards}
+@keyframes draw{to{stroke-dashoffset:0}}
+#hand{transition:transform .45s cubic-bezier(.4,.1,.2,1);pointer-events:none}
+#hand.kb{transition:transform .07s linear}#hand.drag{transition:none}
+#hand .glove{pointer-events:auto;cursor:grab;opacity:.5;transition:opacity .15s}#hand.act .glove,#hand.drag .glove{opacity:1}#hand.drag .glove{cursor:grabbing}
+.handbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font:600 12.5px/1.35 var(--font-body);color:var(--muted)}
+.handbar .ib{width:auto;padding:0 10px;gap:6px;font-size:13px;min-height:36px;display:inline-flex;align-items:center}
+.handbar kbd{font:700 10.5px var(--font-mono);border:1px solid var(--line);border-radius:4px;padding:1px 4px;opacity:.8}
+[hidden]{display:none!important}
+#hand.press .glove{transform:scale(.9);transform-origin:0 0}
+.blink{animation:bl .6s steps(2) infinite}
+@keyframes bl{50%{opacity:.2}}
+
+.seg2{display:flex;gap:6px}.seg2 button{flex:1;min-height:40px;border-radius:9px;border:1.5px solid var(--line);background:var(--bg);font:700 14px var(--font-body);cursor:pointer}
+.seg2 button[aria-pressed="true"]{border-color:var(--amber);color:var(--amber)}
+.guide{display:grid;gap:6px;font-size:14.5px;line-height:1.5}.guide h3{margin:10px 0 0;font:700 12px var(--font-mono);letter-spacing:.1em;text-transform:uppercase;color:var(--teal-ink)}
+.guide ol,.guide ul{margin:0;padding-left:20px;display:grid;gap:4px}.guide p{margin:0}
+.scheme{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px}
+.menu-b button[disabled]{opacity:.4}
+
+.cab{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+.cab summary{cursor:pointer;font-weight:700;font-size:14.5px}.cab[open] summary{margin-bottom:8px}
+.cards{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.scard{display:grid;gap:4px;align-content:start;background:var(--surface);border:1.5px solid var(--line);border-radius:10px;padding:10px;font-size:13.5px}
+.scard.sel{border-color:var(--teal)} .scard .bad{color:var(--bad);font-weight:700}
+.tw{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px}
+.cell.src{background:#141c22}
+.recbar{position:sticky;bottom:0;background:var(--surface);padding:6px 0;border-top:1px solid var(--line)}
+.adjlog{margin:0;padding-left:22px;display:grid;gap:2px;max-height:180px;overflow:auto}
+td.rl{white-space:nowrap;font-size:12.5px} td.rl .muted{font-size:10.5px}
+</style>
+</head>
+<body>
+<div class="top"><div class="top-in"><div class="tt"><b id="ttl"></b><span>Kuphaldt · LII · 18</span></div><button class="ib" data-a="lang" id="langB"></button></div>
+  <div class="tabs" id="tabs"></div></div>
+<div class="main">
+  <div style="display:grid;gap:10px;min-width:0">
+    <div class="status" id="status"></div>
+    <div class="handbar" id="handbar"></div>
+    <div class="deskw"><svg id="desk" viewBox="0 0 1000 640" aria-label="Lab bench"><g id="deskG"></g><g id="hand" style="transform:translate(470px,630px)"><g class="glove">
+      <path d="M0 0 c-6 -4 -8 -14 -4 -20 l10 -30 c3 -8 14 -6 13 3 l-4 22 l6 -34 c2 -9 15 -8 14 2 l-4 32 l6 -30 c2 -9 15 -7 14 3 l-5 30 l5 -22 c3 -8 14 -5 12 4 l-8 40 c-4 18 -20 26 -38 22 z" fill="#E8C9A8" stroke="#6b4f3a" stroke-width="2"/>
+      <circle cx="0" cy="0" r="4" fill="#F2A33A"/></g></g></svg></div>
+  </div>
+  <div class="sheet" id="sheet"></div>
+</div>
+<div id="menuW"></div><div id="toastW"></div>
+<script>
+'use strict';
+/* =========================================================================
+   LOOP LAB v2 — engine: devices, piecewise DC solver, desk, menus, hand
+   ========================================================================= */
+const $ = id => document.getElementById(id);
+const I = (en, ru) => ({ en, ru });
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const EMB = window.EMBED || null;
+const KEY = EMB ? 'calplant18_labs' : 'callab18_v1', RESULTS_PASSWORD = 'kip18';
+let G = { lang:'en', cur:'L1', name:'', view:'run', labs:{}, results:[] };
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.labs) G = Object.assign(G, s); } catch(e) {}
+if (EMB) { G.cur = EMB.lab; G.lang = EMB.lang || G.lang; if (EMB.name) G.name = EMB.name; if (!G.labs[EMB.lab]) G.view = 'guide'; }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(G)); } catch(e) {} }
+const t = o => o == null ? '' : typeof o === 'string' || typeof o === 'number' ? String(o) : (o[G.lang] != null ? o[G.lang] : o.en);
+const fmt = (n, d = 2) => { const s = (Math.round(n * 10 ** d) / 10 ** d).toFixed(d); return G.lang === 'ru' ? s.replace('.', ',') : s; };
+const num = v => { const x = parseFloat(String(v == null ? '' : v).replace(',', '.').replace('−', '-')); return isNaN(x) ? null : x; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+let toastT; function toast(m, bad){ $('toastW').innerHTML = `<div class="toast${bad ? ' bad' : ''}">${m}</div>`; clearTimeout(toastT); toastT = setTimeout(() => $('toastW').innerHTML = '', 3000); }
+
+/* ---------- device types ---------- */
+const DIODE_V = 0.7;
+const box = (x, y, w, h, fill, stroke, r = 10) => `<rect class="body" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
+const lbl = (x, y, s, size = 11, fill = '#C9CFD5', w = 700, anchor = 'start') => `<text x="${x}" y="${y}" font-size="${size}" font-weight="${w}" fill="${fill}" text-anchor="${anchor}">${s}</text>`;
+const lcd = (x, y, w, h, a, b, on = true) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#0b1410" stroke="#3a4a42"/>${lbl(x + w - 8, y + h * .48, esc(a), 17, on ? '#8fd6a8' : '#2b3a32', 700, 'end')}${lbl(x + w - 8, y + h * .85, esc(b), 11, on ? '#8fd6a8' : '#2b3a32', 500, 'end')}`;
+const DT = {
+  psu:{ name:I('Power supply','Источник питания'), w:210, h:160, terms:{ '+':[65,138,'#D9493C','+'], '-':[145,138,'#2A3138','−'] },
+    init:() => ({ on:false, v:24 }),
+    stamp(d, E){ if (d.s.on) E.vs(d.t('+'), d.t('-'), d.s.v, 0.2); },
+    draw(d, L){ const s = d.s, v = s.on ? L.V(d.t('+')) - L.V(d.t('-')) : s.v, i = s.on ? (s.v - v) / 0.2 : 0;
+      return box(0, 0, 210, 160, '#3a4048', '#555f69') + lbl(14, 22, t(I('DC POWER SUPPLY 0–30 V','ИСТОЧНИК ПИТАНИЯ 0–30 В'))) + lcd(14, 32, 122, 58, fmt(v, 1) + ' V', fmt(i * 1000, 1) + ' mA', s.on) +
+        `<circle cx="175" cy="58" r="20" fill="#2a2f35" stroke="#7d8994" stroke-width="2"/><line x1="175" y1="58" x2="${175 + 14 * Math.cos(-2.4 + s.v / 30 * 4.8)}" y2="${58 + 14 * Math.sin(-2.4 + s.v / 30 * 4.8)}" stroke="#ECEFF1" stroke-width="3"/>
+        <circle cx="175" cy="104" r="7" fill="${s.on ? '#6CC08B' : '#3a1e1e'}"/>` + lbl(175, 124, s.on ? 'ON' : 'OFF', 9, '#9AA6B1', 700, 'middle'); },
+    menu(d){ const s = d.s; return [
+      [s.on ? I('⏻ Switch OFF','⏻ Выключить') : I('⏻ Switch ON','⏻ Включить'), [175, 104], () => s.on = !s.on],
+      [I('Voltage −1 V','Напряжение −1 В'), [175, 58], () => s.v = Math.max(0, +(s.v - 1).toFixed(1))], [I('Voltage +1 V','Напряжение +1 В'), [175, 58], () => s.v = Math.min(30, +(s.v + 1).toFixed(1))],
+      [I('Voltage −0.5 V','Напряжение −0,5 В'), [175, 58], () => s.v = Math.max(0, +(s.v - .5).toFixed(1))], [I('Voltage +0.5 V','Напряжение +0,5 В'), [175, 58], () => s.v = Math.min(30, +(s.v + .5).toFixed(1))],
+      [I('Set 24.0 V','Установить 24,0 В'), [175, 58], () => s.v = 24]]; } },
+  board:{ name:I('Component board','Плата компонентов'), w:240, h:160,
+    terms:{ 'Ra':[30,42,'#C9CFD5',''], 'Rb':[210,42,'#C9CFD5',''], 'Sa':[30,90,'#C9CFD5',''], 'Sb':[210,90,'#C9CFD5',''], 'A':[30,138,'#C9CFD5','A'], 'K':[210,138,'#C9CFD5','K'] },
+    init:() => ({}),
+    stamp(d, E){ E.g(d.t('Ra'), d.t('Rb'), 1 / 250); E.g(d.t('Sa'), d.t('Sb'), 1); E.pw(d.id + '.d', 'diode', { a:d.t('A'), k:d.t('K') }); },
+    draw(){ return box(0, 0, 240, 160, '#18352a', '#2f6b55') + lbl(14, 18, t(I('COMPONENT BOARD','ПЛАТА КОМПОНЕНТОВ')), 10, '#8fd6a8') +
+      `<path d="M30 42 H80 l6 -8 12 16 12 -16 12 16 12 -16 12 16 6 -8 H210" fill="none" stroke="#E5C440" stroke-width="2.5"/>` + lbl(120, 30, '250 Ω 0.1%', 10, '#ECEFF1', 600, 'middle') +
+      `<path d="M30 90 H96 l5 -6 10 12 10 -12 10 12 5 -6 H210" fill="none" stroke="#C9CFD5" stroke-width="2.5"/>` + lbl(120, 78, t(I('1 Ω shunt','шунт 1 Ом')), 10, '#ECEFF1', 600, 'middle') +
+      `<path d="M30 138 H106 M134 138 H210" stroke="#C9CFD5" stroke-width="2.5"/><path d="M106 126 V150 L130 138 Z" fill="#C9CFD5"/><line x1="132" x2="132" y1="126" y2="150" stroke="#C9CFD5" stroke-width="3"/>` + lbl(120, 120, t(I('diode','диод')) + ' 1N4007', 10, '#ECEFF1', 600, 'middle'); },
+    menu(){ return null; } },
+  dmm:{ name:I('Multimeter','Мультиметр'), w:200, h:300, terms:{}, jacks:{ COM:[38,272], V:[100,272], mA:[162,272] },
+    init:() => ({ mode:'OFF', jack:'V', fuse:true }),
+    draw(d){ const s = d.s, [mv, mu] = meterText(), ang = { OFF:-2.7, V:-1.6, mA:-.5 }[s.mode];
+      return box(0, 0, 200, 300, '#E2C34A', '#8a7420', 18) + `<rect x="18" y="18" width="164" height="70" rx="6" fill="#1b232c"/>` + lbl(170, 66, esc(mv), 30, '#8fd6a8', 700, 'end') + lbl(170, 81, esc(mu), 10, '#8fd6a8', 600, 'end') +
+        `<circle cx="100" cy="155" r="44" fill="#2a2f35" stroke="#1b232c" stroke-width="3"/>` + [['OFF', -2.7], ['V', -1.6], ['mA', -.5]].map(([k, a]) => lbl(100 + 60 * Math.cos(a), 155 + 60 * Math.sin(a) + 4, k, 11, s.mode === k ? '#1b232c' : '#7a6a2a', 700, 'middle')).join('') +
+        `<line x1="100" y1="155" x2="${100 + 36 * Math.cos(ang)}" y2="${155 + 36 * Math.sin(ang)}" stroke="#ECEFF1" stroke-width="6" stroke-linecap="round"/>` +
+        Object.entries(DT.dmm.jacks).map(([k, [x, y]]) => `<circle cx="${x}" cy="${y}" r="11" fill="#1b232c" stroke="${k === 'COM' ? '#1b232c' : '#D9493C'}" stroke-width="3"/>` + lbl(x, y - 16, k === 'V' ? 'VΩ' : k, 9, '#1b232c', 700, 'middle')).join('') +
+        lbl(162, 297, t(I('fuse 200 mA','пред. 200 мА')), 7, '#1b232c', 600, 'middle') + lbl(20, 108, 'DMM', 10, '#1b232c'); },
+    menu(d){ const s = d.s, J = DT.dmm.jacks; return [
+      ...['OFF', 'V', 'mA'].map(k => [I('Selector → ' + k, 'Переключатель → ' + k), [100, 155], () => s.mode = k, s.mode === k]),
+      [I('Red lead → VΩ jack','Красный провод → гнездо VΩ'), J.V, () => s.jack = 'V', s.jack === 'V'], [I('Red lead → mA jack','Красный провод → гнездо mA'), J.mA, () => s.jack = 'mA', s.jack === 'mA'],
+      [I('Replace the fuse','Заменить предохранитель'), J.mA, () => { s.fuse = true; toast(t(I('New fuse installed.','Новый предохранитель установлен.'))); }, s.fuse],
+      [I('Remove both probes','Снять оба щупа'), [100, 290], () => { LAB().probes.red = LAB().probes.black = null; }]]; } },
+  /* ===================== CH.18 DEVICES ===================== */
+  pta:{ name:I('Analog pressure transmitter PT-2','Аналоговый датчик давления PT-2'), w:170, h:160, port:[85,160],
+    terms:{ '+':[28,146,'#D9493C','+'], '-':[72,146,'#2A3138','−'], 'T+':[116,146,'#C9CFD5','T+'], 'T-':[150,146,'#C9CFD5','T−'] }, inner:['N'],
+    links:[['T-','-'], ['T+','N']],
+    init:() => ({ z0:0, k0:0, l0:0, h0:0, zA:0, sA:0, lA:0, damp:0, xm:0, out:null, cover:false }),
+    stamp(d, E){ const s = d.s, I0 = s.out == null ? anI(s, s.xm) : s.out;
+      E.pw(d.id + '.reg', 'reg', { p:d.t('+'), n:d.t('N'), I:clamp(I0, 3.8, 20.8) / 1000, Vmin:10.5 - DIODE_V }); E.pw(d.id + '.d', 'diode', { a:d.t('N'), k:d.t('-') }); },
+    draw(d){ const s = d.s, def = LDEF();
+      let h = box(0, 0, 170, 160, '#2a2216', '#F2A33A', 14) + lbl(14, 22, TAGA, 12, '#F2A33A') + lbl(156, 22, '0–' + kf(SPAN_KPA) + ' ' + t(I('kPa','кПа')), 9, '#9AA6B1', 600, 'end') +
+        lbl(14, 38, t(I('ANALOG · 2-wire · 4–20 mA','АНАЛОГОВЫЙ · 2-пров. · 4–20 мА')), 8, '#9AA6B1', 600);
+      if (s.cover) { const sc = [['Z', t(I('ZERO','НОЛЬ')), s.zA * 40], ['S', t(I('SPAN','ДИАП.')), s.sA * 900]];
+        if (def.lin) sc.push(['L', 'LIN', s.lA * 60]); sc.push(['D', t(I('DAMP','ДЕМПФ')), s.damp * 30]);
+        const step = 150 / sc.length;
+        h += `<rect x="10" y="46" width="150" height="72" rx="8" fill="#14100a" stroke="#6b5226"/>` + sc.map(([k, l, a], i) => { const cx = 10 + step * (i + .5), ang = (a % 360) * Math.PI / 180;
+          return `<circle cx="${cx}" cy="76" r="13" fill="#B8BEC4" stroke="#55606a" stroke-width="2"/><line x1="${cx - 10 * Math.cos(ang)}" y1="${76 - 10 * Math.sin(ang)}" x2="${cx + 10 * Math.cos(ang)}" y2="${76 + 10 * Math.sin(ang)}" stroke="#2a3138" stroke-width="3"/>` + lbl(cx, 106, l, 8, '#F2A33A', 700, 'middle'); }).join('') +
+          lbl(85, 115, k_damp(s), 7.5, '#9AA6B1', 600, 'middle');
+      } else h += `<rect x="10" y="46" width="150" height="72" rx="8" fill="#3a2f20" stroke="#6b5226"/><circle cx="20" cy="56" r="3" fill="#8a7a5a"/><circle cx="150" cy="56" r="3" fill="#8a7a5a"/><circle cx="20" cy="108" r="3" fill="#8a7a5a"/><circle cx="150" cy="108" r="3" fill="#8a7a5a"/>` +
+        lbl(85, 82, t(I('adjustment cover','крышка регулировок')), 9, '#C9B98F', 600, 'middle') + lbl(85, 96, t(I('(tap the transmitter)','(нажмите на датчик)')), 8, '#8a7a5a', 600, 'middle');
+      return h + lbl(133, 128, 'TEST', 8, '#9AA6B1', 700, 'middle'); },
+    menu(d){ const s = d.s, def = LDEF();
+      const it = [[s.cover ? I('Close the adjustment cover','Закрыть крышку регулировок') : I('Open the adjustment cover','Открыть крышку регулировок'), [85, 82], () => { s.cover = !s.cover; logAdj(s.cover ? I('cover opened','крышка открыта') : I('cover closed','крышка закрыта')); }]];
+      if (s.cover) {
+        const A = (key, v, en, ru, x) => [I(en, ru), [x, 76], () => adjust(d, key, v, I(en, ru))];
+        it.push(A('zA', -.1, 'ZERO −0.1 mA', 'НОЛЬ −0,1 мА', 30), A('zA', -.01, 'ZERO −0.01 mA', 'НОЛЬ −0,01 мА', 30), A('zA', .01, 'ZERO +0.01 mA', 'НОЛЬ +0,01 мА', 30), A('zA', .1, 'ZERO +0.1 mA', 'НОЛЬ +0,1 мА', 30),
+          A('sA', -.01, 'SPAN −1 %', 'ДИАПАЗОН −1 %', 70), A('sA', -.001, 'SPAN −0.1 %', 'ДИАПАЗОН −0,1 %', 70), A('sA', .001, 'SPAN +0.1 %', 'ДИАПАЗОН +0,1 %', 70), A('sA', .01, 'SPAN +1 %', 'ДИАПАЗОН +1 %', 70));
+        if (def.lin) it.push(A('lA', -.05, 'LIN −0.05 mA (mid-scale)', 'LIN −0,05 мА (середина)', 110), A('lA', -.01, 'LIN −0.01 mA', 'LIN −0,01 мА', 110), A('lA', .01, 'LIN +0.01 mA', 'LIN +0,01 мА', 110), A('lA', .05, 'LIN +0.05 mA (mid-scale)', 'LIN +0,05 мА (середина)', 110));
+        [0, .5, 2, 4].forEach(v => it.push([I('DAMPING → ' + v + ' s', 'ДЕМПФИРОВАНИЕ → ' + String(v).replace('.', ',') + ' с'), [150, 76], () => { s.damp = v; logAdj(I('damping ' + v + ' s', 'демпфирование ' + String(v).replace('.', ',') + ' с')); }, s.damp === v]));
+      }
+      if (def.mech) it.push([I('Inspect the mechanism (bourdon, lever, flexure)','Осмотреть механизм (трубка, рычаг, пружинная подвеска)'), [85, 60], () => inspect(d)],
+        [I('Replace the flexure & lever pivot','Заменить пружинную подвеску и ось рычага'), [85, 60], () => replacePart(d)]);
+      return it; } },
+
+  pts:{ name:I('Smart pressure transmitter PT-3 (HART)','«Умный» датчик давления PT-3 (HART)'), w:170, h:160, port:[85,160],
+    terms:{ '+':[28,146,'#D9493C','+'], '-':[72,146,'#2A3138','−'], 'T+':[116,146,'#C9CFD5','T+'], 'T-':[150,146,'#C9CFD5','T−'] }, inner:['N'],
+    links:[['T-','-'], ['T+','N']],
+    init:() => ({ sg:0, so:0, ta:1, tb:0, sL:null, sH:null, dg:0, dof:0, oa:1, ob:0, lrv:0, urv:SPAN_KPA, damp:0, pvF:null, loop:null }),
+    stamp(d, E){ const I0 = clamp(smI(d.s, smAOnow(d.s)), 3.6, 21);
+      E.pw(d.id + '.reg', 'reg', { p:d.t('+'), n:d.t('N'), I:I0 / 1000, Vmin:10.5 - DIODE_V }); E.pw(d.id + '.d', 'diode', { a:d.t('N'), k:d.t('-') }); },
+    draw(d, L){ const s = d.s, pw = L.pw[d.id + '.reg'], on = pw && pw.mode === 'reg' && pw.I > .003;
+      return box(0, 0, 170, 160, '#2a2216', '#F2A33A', 14) + lbl(14, 22, TAGS, 12, '#F2A33A') + lbl(156, 22, 'HART · 0–' + kf(SPAN_KPA) + ' ' + t(I('kPa','кПа')), 9, '#9AA6B1', 600, 'end') +
+        lcd(14, 32, 142, 54, on ? (s.loop != null ? 'LOOP TEST' : fmt(pvShown(s), PDEC + 1)) : '', on ? (s.loop != null ? fmt(pw.I * 1000, 2) + ' mA' : t(I('kPa','кПа')) + ' · ' + fmt(pw.I * 1000, 2) + ' mA') : '', on) +
+        lbl(14, 104, t(I('no screws: setup via HART','винтов нет: настройка по HART')), 8.5, '#9AA6B1', 600) + lbl(133, 128, 'TEST', 8, '#9AA6B1', 700, 'middle'); },
+    menu(d){ return [[I('Look at the display','Посмотреть на дисплей'), [85, 58], () => { const pw = SOL.pw[d.id + '.reg']; toast(TAGS + ': ' + (pw && pw.mode === 'reg' ? fmt(pvShown(d.s), 2) + ' ' + t(I('kPa','кПа')) + ' · ' + fmt(pw.I * 1000, 2) + ' mA' : t(I('display blank — no power','дисплей пуст — нет питания')))); }],
+      [I('Look for adjustment screws','Поискать винты регулировки'), [85, 110], () => toast(t(I('No zero/span screws: a smart transmitter is trimmed and ranged with the HART communicator.','Винтов нуля и диапазона нет: «умный» датчик подстраивают и настраивают HART-коммуникатором.')))]]; } },
+
+  press:{ name:I('Hand pressure pump-calibrator','Ручной насос-калибратор'), w:220, h:200, port:[220,70],
+    init:() => ({}),
+    draw(){ const L = LAB(), P = L.P || 0, a = Math.PI * (1.25 - Math.min(P / SK, 1000) / 1000 * 1.5);
+      return box(0, 0, 220, 200, '#30363d', '#555f69') + lbl(14, 20, t(I('HAND PUMP · 0–','РУЧНОЙ НАСОС · 0–')) + kf(700 * SK) + ' ' + t(I('kPa','кПа')), 9.5) +
+        `<circle cx="64" cy="76" r="38" fill="#ECEFF1" stroke="#7d8994" stroke-width="2"/>` + [0, 250, 500, 750, 1000].map(v => { const q = Math.PI * (1.25 - v / 1000 * 1.5); return `<line x1="${64 + 30 * Math.cos(q)}" y1="${76 - 30 * Math.sin(q)}" x2="${64 + 36 * Math.cos(q)}" y2="${76 - 36 * Math.sin(q)}" stroke="#1b232c" stroke-width="1.5"/>`; }).join('') +
+        `<line x1="64" y1="76" x2="${64 + 30 * Math.cos(a)}" y2="${76 - 30 * Math.sin(a)}" stroke="#D9493C" stroke-width="2.5"/><circle cx="64" cy="76" r="3" fill="#1b232c"/>` +
+        lbl(64, 128, t(I('rough indicator','грубый указатель')), 8, '#9AA6B1', 600, 'middle') +
+        `<rect x="120" y="40" width="22" height="80" rx="4" fill="#4A5560"/><rect x="112" y="34" width="38" height="10" rx="3" fill="#9AA6B1"/>` + lbl(131, 134, t(I('pump','подача')), 8, '#9AA6B1', 600, 'middle') +
+        `<circle cx="184" cy="80" r="18" fill="#2a2f35" stroke="#9AA6B1" stroke-width="2"/>${[0, 1, 2, 3, 4, 5].map(i => `<line x1="184" y1="80" x2="${184 + 16 * Math.cos(i + P / SK / 9)}" y2="${80 + 16 * Math.sin(i + P / SK / 9)}" stroke="#555f69"/>`).join('')}` + lbl(184, 112, t(I('vernier','верньер')), 8, '#9AA6B1', 600, 'middle') +
+        `<rect x="20" y="150" width="70" height="30" rx="6" fill="#4a1f1c" stroke="#D9493C"/>` + lbl(55, 170, t(I('VENT','СБРОС')), 10, '#EF6A5E', 700, 'middle') +
+        `<path d="M200 70 H220" stroke="#8a9aa8" stroke-width="7"/>`; },
+    menu(){ const L = LAB(), st = k => () => setP(L.P + k);
+      const q = (k, en, ru, xy) => [I(en.replace('#', kf(k * SK)), ru.replace('#', kf(k * SK))), xy, st(+(k * SK).toFixed(4))];
+      return [q(50, 'Pump +# kPa (coarse)', 'Подкачать +# кПа (грубо)', [131, 40]), q(-50, 'Release −# kPa (coarse)', 'Стравить −# кПа (грубо)', [131, 40]),
+        q(5, 'Pump +# kPa', 'Подкачать +# кПа', [131, 40]), q(-5, 'Release −# kPa', 'Стравить −# кПа', [131, 40]),
+        q(1, 'Vernier +# kPa', 'Верньер +# кПа', [184, 80]), q(-1, 'Vernier −# kPa', 'Верньер −# кПа', [184, 80]),
+        [I('Vent to atmosphere (0 kPa)','Сбросить в атмосферу (0 кПа)'), [55, 165], () => setP(0, true)]]; } },
+
+  ref:{ name:I('Pressure standard','Эталон давления'), w:170, h:190, port:[85,0],
+    init:() => ({}),
+    draw(){ const L = LAB(), s = STD[L.std];
+      let h = `<path d="M85 0 V14" stroke="#8a9aa8" stroke-width="7"/>`;
+      if (!s) return h + box(0, 14, 170, 176, '#262b30', '#3a4148') + lbl(85, 86, t(I('NO STANDARD','ЭТАЛОН НЕ ВЫБРАН')), 11, '#9AA6B1', 700, 'middle') + lbl(85, 104, t(I('take one from the cabinet →','возьмите в шкафу эталонов →')), 8.5, '#9AA6B1', 600, 'middle');
+      const v = stdRead(L), dec = s.res >= .999 ? 0 : s.res >= .0999 ? 1 : s.res >= .00999 ? 2 : 3;
+      h += box(0, 14, 170, 176, s.digital ? '#1f2a33' : '#33302a', s.digital ? '#5FB8A8' : '#9AA6B1') + lbl(10, 32, esc(t(s.short)), 9, s.digital ? '#6FC7B7' : '#C9CFD5', 700);
+      if (s.digital) h += lcd(10, 42, 150, 64, fmt(v, dec), t(I('kPa','кПа')), true);
+      else { const a = Math.PI * (1.25 - clamp(v / SK, 0, 1000) / 1000 * 1.5);
+        h += `<circle cx="85" cy="92" r="50" fill="#F4F1EA" stroke="#7d8994" stroke-width="2"/>` + [0, 200, 400, 600, 800, 1000].map(k0 => { const k = +(k0 * SK).toFixed(1), q = Math.PI * (1.25 - k0 / 1000 * 1.5); return `<line x1="${85 + 42 * Math.cos(q)}" y1="${92 - 42 * Math.sin(q)}" x2="${85 + 49 * Math.cos(q)}" y2="${92 - 49 * Math.sin(q)}" stroke="#1b232c" stroke-width="1.5"/>` + lbl(85 + 33 * Math.cos(q), 92 - 33 * Math.sin(q) + 3, k, 7, '#1b232c', 600, 'middle'); }).join('') +
+          `<line x1="85" y1="92" x2="${85 + 44 * Math.cos(a)}" y2="${92 - 44 * Math.sin(a)}" stroke="#D9493C" stroke-width="2"/><circle cx="85" cy="92" r="3" fill="#1b232c"/>` + lbl(85, 116, t(I('kPa · cl. 1.0','кПа · кл. 1,0')), 7, '#1b232c', 600, 'middle'); }
+      return h + lbl(10, 160, esc(t(s.acc)), 9, '#ECEFF1', 700) + lbl(10, 176, t(I('cert. until ','аттестат до ')) + dstr(s.cert), 8.5, s.cert < Date.now() ? '#EF6A5E' : '#9AA6B1', 700); },
+    menu(){ return [[I('Read the standard','Снять показание эталона'), [85, 80], () => { const L = LAB(), s = STD[L.std]; if (!s) { toast(t(I('No standard on the bench — take one from the cabinet.','Эталона на столе нет — возьмите в шкафу эталонов.')), true); return; }
+      toast(t(s.short) + ': ' + fmt(stdRead(L), s.res >= .999 ? 0 : s.res >= .0999 ? 1 : s.res >= .00999 ? 2 : 3) + ' ' + t(I('kPa','кПа'))); }]]; } },
+
+  hart:{ name:I('HART communicator','HART-коммуникатор'), w:200, h:250,
+    init:() => ({ con:false }),
+    draw(d){ const ok = hartOK(), tx = D('tx'), s = tx && tx.s;
+      let h = box(0, 0, 200, 250, '#2b3036', '#6b7680', 16) + lbl(14, 20, 'HART · 475', 10, '#E2C34A') + `<rect x="12" y="28" width="176" height="128" rx="6" fill="#0b1410" stroke="#3a4a42"/>`;
+      if (!d.s.con) h += lbl(100, 92, t(I('not connected','не подключён')), 11, '#2b3a32', 700, 'middle');
+      else if (!ok) h += lbl(100, 86, 'NO DEVICE FOUND', 11, '#8fd6a8', 700, 'middle') + lbl(100, 102, t(I('loop power? 250 Ω?','питание? 250 Ом в петле?')), 9, '#8fd6a8', 600, 'middle');
+      else { const rows = [['PV', fmt(pvShown(s), 3) + ' ' + t(I('kPa','кПа'))], ['AO', fmt(smAOnow(s), 3) + ' mA'], ['LRV', fmt(s.lrv, 1) + ' ' + t(I('kPa','кПа'))], ['URV', fmt(s.urv, 1) + ' ' + t(I('kPa','кПа'))], ['DAMP', fmt(s.damp, 1) + ' s']];
+        h += lbl(20, 44, 'PT-3 · Online', 9, '#8fd6a8', 700) + rows.map((r, i) => lbl(20, 64 + i * 18, r[0], 11, '#8fd6a8', 700) + lbl(180, 64 + i * 18, esc(r[1]), 11, '#8fd6a8', 700, 'end')).join('');
+        if (s.loop != null) h += lbl(100, 152, 'LOOP TEST ' + fmt(s.loop, 3) + ' mA', 9, '#E2C34A', 700, 'middle'); }
+      h += [...Array(9)].map((_, i) => `<rect x="${24 + (i % 3) * 54}" y="${168 + Math.floor(i / 3) * 24}" width="44" height="18" rx="4" fill="#3d444c"/>`).join('');
+      return h; },
+    menu(d){ const s = d.s, L = LAB(), tx = D('tx'), x = tx.s;
+      const it = [[s.con ? I('Disconnect the leads','Отключить провода') : I('Clip the leads onto the loop (+ / − of PT-3)','Подключить провода к петле (+ / − PT-3)'), [100, 10], () => { s.con = !s.con; }]];
+      if (!s.con) return it;
+      const on = () => { if (!hartOK()) { toast(t(I('No device found: the transmitter must be powered and the loop must have ≥ 230 Ω.','Устройство не найдено: датчик должен быть запитан, а в петле — сопротивление ≥ 230 Ом.')), true); return false; } return true; };
+      it.push([I('Process variables (PV, AO)','Переменные процесса (PV, AO)'), [100, 90], () => { if (on()) toast('PV ' + fmt(pvShown(x), 3) + ' ' + t(I('kPa','кПа')) + ' · AO ' + fmt(smAOnow(x), 3) + ' mA'); }],
+        [I('Damping → 0 s','Демпфирование → 0 с'), [100, 140], () => { if (on()) { x.damp = 0; logAdj(I('HART: damping 0 s','HART: демпфирование 0 с')); } }, x.damp === 0],
+        [I('Damping → 2 s','Демпфирование → 2 с'), [100, 140], () => { if (on()) { x.damp = 2; logAdj(I('HART: damping 2 s','HART: демпфирование 2 с')); } }, x.damp === 2],
+        [I('Range: set LRV…','Диапазон: задать LRV (НПИ)…'), [100, 100], () => { if (on()) ask(t(I('LRV — lower range value','LRV — нижний предел измерений')), t(I('New LRV, kPa (now ','Новое LRV, кПа (сейчас ')) + fmt(x.lrv, 1) + ')', v => setRange('lrv', v)); }],
+        [I('Range: set URV…','Диапазон: задать URV (ВПИ)…'), [100, 118], () => { if (on()) ask(t(I('URV — upper range value','URV — верхний предел измерений')), t(I('New URV, kPa (now ','Новое URV, кПа (сейчас ')) + fmt(x.urv, 1) + ')', v => setRange('urv', v)); }],
+        [I('Sensor trim: LOW…','Подстройка сенсора: НИЖНЯЯ…'), [100, 60], () => { if (on() && gate()) ask(t(I('Sensor trim · low','Подстройка сенсора · нижняя')), t(I('Applied pressure BY THE STANDARD, kPa','Поданное давление ПО ЭТАЛОНУ, кПа')), v => sensorTrim('L', v)); }],
+        [I('Sensor trim: HIGH…','Подстройка сенсора: ВЕРХНЯЯ…'), [100, 60], () => { if (on() && gate()) ask(t(I('Sensor trim · high','Подстройка сенсора · верхняя')), t(I('Applied pressure BY THE STANDARD, kPa','Поданное давление ПО ЭТАЛОНУ, кПа')), v => sensorTrim('H', v)); }],
+        [I('Output (D/A) trim…','Подстройка выхода (ЦАП)…'), [100, 80], () => { if (on() && gate()) outputTrim(); }],
+        [I('Restore factory trims','Вернуть заводские подстройки'), [100, 80], () => { if (on()) { Object.assign(x, { ta:1, tb:0, sL:null, sH:null, oa:1, ob:0 }); logAdj(I('HART: factory trims restored','HART: возвращены заводские подстройки')); } }]);
+      return it; } },
+};
+
+/* ---------- lab state ---------- */
+const LAB = () => { const def = LABS.find(l => l.id === G.cur); let s = G.labs[LK(def.id)]; if (!s) s = G.labs[LK(def.id)] = freshLab(def); s.adjust = !!def.adjust; return s; };
+function freshLab(def){
+  const dev = {}; def.devices.forEach(([id, type, x, y, init]) => dev[id] = { id, type, x, y, s:Object.assign(DT[type].init(), typeof init === 'function' ? init() : init || {}) });
+  return { P:0, trk:{ max:0, min:0 }, adj:[], std:null, dev, wires:(def.prewire || []).map(w => [w[0], w[1]]), probes:{ red:null, black:null }, stats:{ fuse:0, trip:0, unneeded:0, upsets:0 }, cells:{}, q:{}, flags:{}, act:null, ans:{} };
+}
+const D = id => LAB().dev[id];
+function devT(d){ return term => d.id + ':' + term; }
+function allTerms(){ const L = LAB(), out = {};
+  Object.values(L.dev).forEach(d => { const T = DT[d.type]; Object.entries(T.terms || {}).forEach(([k, v]) => out[d.id + ':' + k] = { x:d.x + v[0], y:d.y + v[1], c:v[2], l:v[3], dev:d }); });
+  return out; }
+
+/* =========================================================================
+   SOLVER — modified nodal analysis, piecewise elements (reg, src, diode, flag)
+   ========================================================================= */
+function solve(opt = {}){
+  const L = LAB(), devs = Object.values(L.dev);
+  devs.forEach(d => d.t = devT(d));
+  const save0 = opt.patch ? opt.patch() : null;
+  const nodeSet = new Set();
+  devs.forEach(d => { const T = DT[d.type]; Object.keys(T.terms || {}).forEach(k => nodeSet.add(d.t(k))); (T.inner || []).forEach(k => nodeSet.add(d.t(k))); });
+  const par = {}; const f = x => par[x] === undefined ? (par[x] = x) : par[x] === x ? x : (par[x] = f(par[x]));
+  devs.forEach(d => (DT[d.type].links || []).forEach(([a, b]) => { const ra = f(d.t(a)), rb = f(d.t(b)); if (ra !== rb) par[ra] = rb; }));
+  const nodes = [...new Set([...nodeSet].map(f))];
+  const gnd = nodes[0], ix = {}; nodes.slice(1).forEach((n, i) => ix[n] = i);
+  const N = nodes.length - 1;
+  const modes = Object.assign({}, opt.force || {});
+  const meter = D('dmm'), mr = L.probes.red, mb = L.probes.black;
+  let V, pwList;
+  for (let it = 0; it < 60; it++) {
+    const Gm = Array.from({ length:N }, () => new Float64Array(N)), J = new Float64Array(N);
+    const g = (a, b, c) => { const A = f(a), B = f(b); if (A === B || !c) return; const i = ix[A], j = ix[B]; if (i != null) Gm[i][i] += c; if (j != null) Gm[j][j] += c; if (i != null && j != null) { Gm[i][j] -= c; Gm[j][i] -= c; } };
+    const cur = (a, b, c) => { const A = f(a), B = f(b); if (A === B) return; const i = ix[A], j = ix[B]; if (i != null) J[i] -= c; if (j != null) J[j] += c; };
+    pwList = [];
+    const E = { g, cur, vs:(p, n, v, r) => { g(p, n, 1 / r); cur(n, p, v / r); }, mode:k => modes[k],
+      pw:(key, kind, P) => { if (modes[key] == null) modes[key] = kind === 'reg' || kind === 'src' ? 'reg' : 'off'; pwList.push({ key, kind, P });
+        const m = modes[key];
+        if (kind === 'reg') { if (m === 'reg') cur(P.p, P.n, P.I); else if (m === 'starve') g(P.p, P.n, P.I / P.Vmin); else g(P.p, P.n, 1e-5); }
+        if (kind === 'src') { if (m === 'reg') cur(P.n, P.p, P.I); else if (m === 'lim') { g(P.p, P.n, .1); cur(P.n, P.p, P.Vmax * .1); } else if (m === 'sink') g(P.p, P.n, 1); }
+        if (kind === 'diode' && m === 'on') { g(P.a, P.k, .5); cur(P.k, P.a, DIODE_V * .5); } } };
+    for (let k = 0; k < N; k++) Gm[k][k] += 1e-12;
+    L.wires.forEach(w => g(w[0], w[1], 1 / .002));
+    devs.forEach(d => DT[d.type].stamp && DT[d.type].stamp(d, E));
+    if (!opt.noMeter && meter && mr && mb && meter.s.mode !== 'OFF') { if (meter.s.jack === 'mA') { if (meter.s.fuse) g(mr, mb, 1); } else g(mr, mb, 1e-7); }
+    // gaussian elimination
+    const A = Gm.map(r => Array.from(r)), b = Array.from(J);
+    for (let c = 0; c < N; c++) { let p = c; for (let r = c + 1; r < N; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]]; const dd = A[c][c] || 1e-15;
+      for (let r = c + 1; r < N; r++) { const k = A[r][c] / dd; if (!k) continue; for (let q = c; q < N; q++) A[r][q] -= k * A[c][q]; b[r] -= k * b[c]; } }
+    const x = new Array(N).fill(0); for (let r = N - 1; r >= 0; r--) { let s = b[r]; for (let q = r + 1; q < N; q++) s -= A[r][q] * x[q]; x[r] = s / (A[r][r] || 1e-15); }
+    V = id => { const n = f(id); return n === gnd || ix[n] == null ? 0 : x[ix[n]]; };
+    let changed = false;
+    pwList.forEach(({ key, kind, P }) => { if (opt.force && opt.force[key]) return; const m = modes[key];
+      if (kind === 'reg') { const vd = V(P.p) - V(P.n);
+        if (m === 'reg' && vd < P.Vmin - 1e-6) { modes[key] = vd > .3 ? 'starve' : 'off'; changed = true; }
+        else if (m === 'starve' && vd >= P.Vmin + 1e-6) { modes[key] = 'reg'; changed = true; }
+        else if (m === 'starve' && vd < .3) { modes[key] = 'off'; changed = true; }
+        else if (m === 'off' && vd > 1) { modes[key] = 'starve'; changed = true; } }
+      if (kind === 'src') { const vd = V(P.p) - V(P.n);
+        if (m === 'reg' && vd > P.Vmax + 1e-6) { modes[key] = 'lim'; changed = true; }
+        else if (m === 'reg' && vd < -.5) { modes[key] = 'sink'; changed = true; }
+        else if (m === 'lim' && (P.Vmax - vd) * .1 > P.I + 1e-9) { modes[key] = 'reg'; changed = true; }
+        else if (m === 'sink' && vd > 0) { modes[key] = 'reg'; changed = true; } }
+      if (kind === 'diode') { const vd = V(P.a) - V(P.k); if (m === 'off' && vd > DIODE_V + 1e-6) { modes[key] = 'on'; changed = true; } else if (m === 'on' && vd < DIODE_V - 1e-6) { modes[key] = 'off'; changed = true; } }
+      if (kind === 'flag') { const on = V(P.p) - V(P.n) >= P.th; if ((m === 'on') !== on) { modes[key] = on ? 'on' : 'off'; changed = true; } } });
+    if (!changed) break;
+  }
+  const pw = {};
+  pwList.forEach(({ key, kind, P }) => { const m = modes[key]; let Ic = 0;
+    if (kind === 'reg') { const vd = V(P.p) - V(P.n); Ic = m === 'reg' ? P.I : m === 'starve' ? Math.max(0, vd * P.I / P.Vmin) : 0; pw[key] = { mode:m, I:Ic, Iset:P.I, vd }; }
+    if (kind === 'src') { const vd = V(P.p) - V(P.n); Ic = m === 'reg' ? P.I : m === 'lim' ? (P.Vmax - vd) * .1 : -vd; pw[key] = { mode:m, I:Ic, Iset:P.I, vd }; }
+    if (kind === 'diode') pw[key] = { mode:m };
+    if (kind === 'flag') pw[key] = { mode:m }; });
+  const wireI = i => { const w = L.wires[i]; return (V(w[0]) - V(w[1])) / .002; };
+  const meterI = meter && mr && mb && meter.s.mode !== 'OFF' && meter.s.jack === 'mA' && meter.s.fuse && !opt.noMeter ? (V(mr) - V(mb)) : 0;
+  const psu = D('psu'), psuI = psu && psu.s.on ? (psu.s.v - (V(psu.t('+')) - V(psu.t('-')))) / .2 : 0;
+  const dcs = D('dcs'), dcsI = dcs && !dcs.s.trip ? (dcs.s.v - (V(dcs.t('+24V')) - V(dcs.t('AI-')))) / .5 : 0;
+  if (save0) save0();
+  return { V, pw, mode:modes, wireI, meterI, psuI, dcsI };
+}
+let SOL = null, SOLB = null;
+function recompute(){
+  const L = LAB(); settle(0); SOL = solve();
+  const m = D('dmm');
+  if (m && m.s.jack === 'mA' && m.s.fuse && Math.abs(SOL.meterI) > .2) { m.s.fuse = false; L.stats.fuse++; toast(t(I('💥 Meter fuse blown! The mA input is almost 0 Ω — you shorted a source through it.','💥 Сгорел предохранитель мультиметра! Вход mA — почти 0 Ом, вы замкнули через него источник.')), true); SOL = solve(); }
+  const p = D('psu'); if (p && p.s.on && SOL.psuI > 1) { p.s.on = false; L.stats.trip++; toast(t(I('⚠ PSU short-circuit protection tripped — output off.','⚠ Сработала защита ИП от короткого замыкания — выход отключён.')), true); SOL = solve(); }
+  save();
+}
+const phaseB = () => false;
+const live = () => SOL;
+
+function meterText(){
+  const m = D('dmm'); if (!m) return ['', '']; const s = m.s, L = live(), P = LAB().probes;
+  if (s.mode === 'OFF') return ['', ''];
+  const both = P.red && P.black;
+  if (s.mode === 'V') { const v = both && s.jack === 'V' ? L.V(P.red) - L.V(P.black) : 0; if (Math.abs(v) < 1 && Math.abs(v) >= .0005) return [fmt(v * 1000, 1), 'mV DC']; return [fmt(Math.abs(v) < .005 ? 0 : v, 2), 'V DC']; }
+  const i = both && s.jack === 'mA' && s.fuse ? L.meterI * 1000 : 0; return [fmt(Math.abs(i) < .005 ? 0 : i, 2), 'mA DC'];
+}
+function meterValue(){ const [v, u] = meterText(); if (v === '') return null; return num(v); }
+function clampReading(){ const c = D('clampm'); if (!c || c.s.at == null || !LAB().wires[c.s.at]) return null; return Math.abs(live().wireI(c.s.at)) * 1000 + (c.s.zero ? 0 : .35); }
+
+/* =========================================================================
+   DESK
+   ========================================================================= */
+const WCOL = ['#D9493C','#2A3138','#E5C440','#3B7DDD','#3E9E4F','#E5862F','#A54FCF'];
+const wirePath = (a, b) => { const my = Math.max(a.y, b.y) + 70; return `M${a.x} ${a.y} C${a.x} ${my}, ${b.x} ${my}, ${b.x} ${b.y}`; };
+let newWire = -1;
+function drawDesk(){
+  const L = LAB(), S = live(), T = allTerms();
+  let h = `<rect x="0" y="0" width="1000" height="640" fill="#241d18"/>${[...Array(8)].map((_, i) => `<line x1="0" x2="1000" y1="${230 + i * 52}" y2="${230 + i * 52}" stroke="#2c241e" stroke-width="2"/>`).join('')}
+    <rect x="0" y="0" width="1000" height="214" fill="#1c1815"/>${[...Array(26)].map((_, i) => [...Array(5)].map((_, j) => `<circle cx="${20 + i * 38}" cy="${16 + j * 40}" r="2" fill="#2d2621"/>`).join('')).join('')}`;
+  h += deskUnder(L);
+  Object.values(L.dev).forEach(d => { h += `<g transform="translate(${d.x} ${d.y})"><g class="dev" data-dev="${d.id}">${DT[d.type].draw(d, S)}</g></g>`; });
+  L.wires.forEach((w, i) => { const a = T[w[0]], b = T[w[1]]; if (!a || !b) return; h += `<path class="wirep${i === newWire ? ' new' : ''}" d="${wirePath(a, b)}" stroke="${WCOL[i % WCOL.length]}" data-wire="${i}"/>`; });
+  const c = D('clampm'); if (c && c.s.at != null && L.wires[c.s.at]) { const w = L.wires[c.s.at], a = T[w[0]], b = T[w[1]], mx = (a.x + b.x) / 2, my = Math.max(a.y, b.y) + 52;
+    h += `<g pointer-events="none"><circle cx="${mx}" cy="${my}" r="16" fill="none" stroke="#E2C34A" stroke-width="7"/></g>`; }
+  Object.entries(T).forEach(([id, p]) => { h += `<g class="term" data-term="${id}"><circle cx="${p.x}" cy="${p.y}" r="16" fill="transparent"/><circle class="r" cx="${p.x}" cy="${p.y}" r="10" fill="#C9CFD5" stroke="${p.c}"/><circle cx="${p.x}" cy="${p.y}" r="4" fill="#5c6670"/>${p.l ? `<text x="${p.x}" y="${p.y + 26}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ECEFF1">${p.l}</text>` : ''}</g>`; });
+  const m = D('dmm');
+  if (m) { const J = DT.dmm.jacks, park = { red:[m.x - 70, m.y + 290], black:[m.x - 120, m.y + 290] };
+    [['red','#D9493C', m.s.jack === 'mA' ? J.mA : J.V], ['black','#1b232c', J.COM]].forEach(([k, col, jk]) => {
+      const jx = m.x + jk[0], jy = m.y + jk[1], at = L.probes[k] && T[L.probes[k]] ? [T[L.probes[k]].x, T[L.probes[k]].y] : park[k];
+      h += `<path d="M${jx} ${jy} C${jx} ${jy + 70}, ${at[0] + 20} ${at[1] + 120}, ${at[0] + 10} ${at[1] + 34}" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round"/>
+        <g class="dev" data-dev="probe-${k}"><path d="M${at[0] + 10} ${at[1] + 34} L${at[0] + 4} ${at[1] + 10} L${at[0]} ${at[1]} L${at[0] + 9} ${at[1] + 8} L${at[0] + 16} ${at[1] + 32} Z" fill="${col}" stroke="#ECEFF1" stroke-width="1.5"/></g>`; }); }
+  h += deskOver(L);
+  $('deskG').innerHTML = h; newWire = -1;
+}
+
+/* =========================================================================
+   HAND + MENUS
+   ========================================================================= */
+let busy = false, pend = null, MENU = [];
+const HAND = { x:470, y:630 }, HOME = [470, 630], UNDO = [];
+function snapPush(){ const L = LAB(); UNDO.push(JSON.stringify({ dev:L.dev, wires:L.wires, probes:L.probes, P:L.P, trk:L.trk })); if (UNDO.length > 40) UNDO.shift(); }
+function undoLast(){ if (busy) return; const L = LAB(), sn = UNDO.pop(); if (!sn) { toast(t(I('Nothing to undo','Нечего отменять'))); return; }
+  const o = JSON.parse(sn); L.dev = o.dev; L.wires = o.wires; L.probes = o.probes; if (o.P != null) L.P = o.P; if (o.trk) L.trk = o.trk; pend = null; closeMenu();
+  recompute(); drawDesk(); renderSheet(); renderStatus(); toast(t(I('Last action undone (penalties stay in the log)','Последнее действие отменено (штрафы остаются в журнале)'))); }
+function handSet(x, y, mode){ HAND.x = Math.max(0, Math.min(1000, x)); HAND.y = Math.max(0, Math.min(640, y)); const h = $('hand');
+  h.classList.toggle('kb', mode === 'kb'); h.classList.toggle('drag', mode === 'drag'); h.style.transform = `translate(${HAND.x}px, ${HAND.y}px)`; }
+function handTo(x, y, fn){
+  if (busy) return; busy = true; snapPush(); const h = $('hand'); h.classList.remove('kb', 'drag'); h.classList.add('act'); HAND.x = x; HAND.y = y; h.style.transform = `translate(${x}px, ${y}px)`;
+  setTimeout(() => { h.classList.add('press'); fn && fn(); recompute(); drawDesk(); renderSheet(); renderStatus();
+    setTimeout(() => { h.classList.remove('press', 'act'); busy = false; }, 180); }, 470);
+}
+function handHome(){ handSet(HOME[0], HOME[1]); }
+function handAct(){ if (busy) return; const T = allTerms(); let best = null, bd = 26;
+  Object.entries(T).forEach(([id, p]) => { const d = Math.hypot(p.x - HAND.x, p.y - HAND.y); if (d <= bd) { bd = d; best = id; } });
+  if (best) { termMenu(best); return; }
+  const svg = $('desk'), m = svg.getScreenCTM(); if (!m) return; const pt = svg.createSVGPoint(); pt.x = HAND.x; pt.y = HAND.y; const sp = pt.matrixTransform(m);
+  const h = $('hand'); h.style.visibility = 'hidden'; const el = document.elementFromPoint(sp.x, sp.y); h.style.visibility = '';
+  const tm = el && el.closest('[data-term]'); if (tm) { termMenu(tm.dataset.term); return; }
+  const w = el && el.closest('[data-wire]'); if (w) { wireMenu(+w.dataset.wire); return; }
+  const dv = el && el.closest('[data-dev]'); if (dv) { devMenu(dv.dataset.dev, dv.dataset.sub); return; }
+  toast(t(I('Nothing under the finger','Под пальцем ничего нет'))); }
+function svgPt(e){ const svg = $('desk'), pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
+let DRAG = null;
+document.addEventListener('pointerdown', e => { const g = e.target.closest && e.target.closest('#hand .glove'); if (!g || busy) return; e.preventDefault();
+  const p0 = svgPt(e); DRAG = { id:e.pointerId, sx:e.clientX, sy:e.clientY, moved:false, ox:HAND.x - p0.x, oy:HAND.y - p0.y }; try { g.setPointerCapture(e.pointerId); } catch(_) {} $('hand').classList.add('drag'); });
+document.addEventListener('pointermove', e => { if (!DRAG || e.pointerId !== DRAG.id) return; if (Math.hypot(e.clientX - DRAG.sx, e.clientY - DRAG.sy) > 4) DRAG.moved = true;
+  if (DRAG.moved) { const p = svgPt(e); handSet(p.x + DRAG.ox, p.y + DRAG.oy, 'drag'); } });
+document.addEventListener('pointerup', e => { if (!DRAG || e.pointerId !== DRAG.id) return; const mv = DRAG.moved; DRAG = null; $('hand').classList.remove('drag'); if (!mv) handAct(); });
+document.addEventListener('pointercancel', () => { DRAG = null; $('hand').classList.remove('drag'); });
+document.addEventListener('keydown', e => { const ae = document.activeElement, tg = ae && ae.tagName;
+  if (tg === 'INPUT' || tg === 'TEXTAREA' || tg === 'SELECT' || (ae && ae.isContentEditable)) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 'z' || e.key === 'Z' || e.key === 'я' || e.key === 'Я' || e.code === 'KeyZ')) { e.preventDefault(); undoLast(); return; }
+  if (e.ctrlKey || e.metaKey || e.altKey || busy) return;
+  const st = e.shiftKey ? 40 : 14, k = e.code;
+  const mv = { KeyW:[0,-1], ArrowUp:[0,-1], KeyS:[0,1], ArrowDown:[0,1], KeyA:[-1,0], ArrowLeft:[-1,0], KeyD:[1,0], ArrowRight:[1,0] }[k];
+  if (mv) { e.preventDefault(); handSet(HAND.x + mv[0] * st, HAND.y + mv[1] * st, 'kb'); return; }
+  if (k === 'KeyE' || e.key === 'Enter') { if (e.key === 'Enter' && ae && ae.tagName === 'BUTTON') return; e.preventDefault(); handAct(); return; }
+  if (k === 'KeyH') { e.preventDefault(); handHome(); } });
+function handbarHtml(){ return `<button class="ib" data-a="undo">↶ ${t(I('Undo','Отменить'))} <kbd>Ctrl+Z</kbd></button><button class="ib" data-a="handhome">✋ ${t(I('Hand away','Убрать руку'))} <kbd>H</kbd></button><span>${t(I('W A S D — move the hand · E — action under the finger · drag the hand with the mouse','W A S D — двигать руку · E — действие под пальцем · руку можно тащить мышью'))}</span>`; }
+function closeMenu(){ $('menuW').innerHTML = ''; }
+function menu(title, items){
+  MENU = items;
+  $('menuW').innerHTML = `<div class="menu"><div class="menu-in"><div class="menu-h"><span>${esc(title)}</span><button class="ib" data-a="mclose">✕</button></div>
+    <div class="menu-b">${items.map((it, i) => `<button data-a="mi" data-i="${i}"${it.dis ? ' disabled' : ''}>${esc(it.l)}</button>`).join('')}</div></div></div>`;
+}
+function devMenu(id, sub){
+  const L = LAB();
+  if (id.startsWith('probe-')) { const k = id.slice(6); if (!L.probes[k]) { toast(t(I('Tap a terminal and choose "probe here".','Нажмите на клемму и выберите «щуп сюда».'))); return; }
+    const p = allTerms()[L.probes[k]]; return menu(t(k === 'red' ? I('Red probe','Красный щуп') : I('Black probe','Чёрный щуп')), [{ l:t(I('Remove the probe','Снять щуп')), f:() => handTo(p.x, p.y, () => L.probes[k] = null) }]); }
+  const d = L.dev[id], T = DT[d.type]; if (!T.menu) return;
+  const items = T.menu(d, sub); if (!items) { toast(t(I('Tap a terminal to connect to it.','Нажмите на клемму, чтобы подключиться к ней.'))); return; }
+  menu(t(T.name), items.map(([l, xy, fn, dis]) => ({ l:t(l), dis, f:() => handTo(d.x + xy[0], d.y + xy[1], fn) })));
+}
+function termMenu(id){
+  const L = LAB(), p = allTerms()[id];
+  if (pend) { const a = pend; pend = null;
+    if (a === id) { renderStatus(); return; }
+    if (L.wires.some(w => (w[0] === a && w[1] === id) || (w[0] === id && w[1] === a))) { toast(t(I('Already connected','Уже соединено'))); renderStatus(); return; }
+    handTo(p.x, p.y, () => { L.wires.push([a, id]); newWire = L.wires.length - 1; }); return; }
+  const has = L.wires.some(w => w.includes(id)), d = p.dev, tn = d.id.toUpperCase() + ' ' + (p.l || id.split(':')[1]);
+  const items = [{ l:t(I('🔌 Run a wire from here…','🔌 Провод отсюда…')), f:() => handTo(p.x, p.y, () => { pend = id; }) }];
+  if (D('dmm')) items.push({ l:t(I('🔴 Red probe here','🔴 Красный щуп сюда')), f:() => handTo(p.x, p.y, () => L.probes.red = id) }, { l:t(I('⚫ Black probe here','⚫ Чёрный щуп сюда')), f:() => handTo(p.x, p.y, () => L.probes.black = id) });
+  items.push({ l:t(I('✂ Disconnect wires here','✂ Отсоединить провода здесь')), dis:!has, f:() => handTo(p.x, p.y, () => { const c = D('clampm'); L.wires = L.wires.filter(w => !w.includes(id)); if (c) c.s.at = null; }) });
+  menu(t(DT[d.type].name) + ' · ' + (p.l || id.split(':')[1]), items);
+}
+function wireMenu(i){ const L = LAB(), w = L.wires[i], T = allTerms(), a = T[w[0]], b = T[w[1]], mx = (a.x + b.x) / 2, my = Math.max(a.y, b.y) + 52, c = D('clampm');
+  const items = [{ l:t(I('✂ Remove this wire','✂ Убрать этот провод')), f:() => handTo(a.x, a.y, () => { L.wires.splice(i, 1); if (c) c.s.at = null; }) }];
+  if (c) items.unshift({ l:t(I('⊂⊃ Put the clamp meter on this wire','⊂⊃ Надеть токовые клещи на этот провод')), f:() => handTo(mx, my, () => c.s.at = i) });
+  menu(t(I('Wire','Провод')), items); }
+function renderStatus(){
+  const [mv, mu] = meterText(), c = clampReading();
+  $('status').innerHTML = pend ? `<b>${t(I('Wire','Провод'))}:</b> ${t(I('tap the second terminal','нажмите вторую клемму'))} <button class="ib" data-a="cancel">${t(I('Cancel','Отмена'))}</button>`
+    : `<span>${t(I('Tap any object for its action menu.','Нажмите на любой предмет — откроется меню действий.'))}</span>${D('dmm') ? `<span class="mono">DMM: ${mv ? mv + ' ' + mu : 'OFF'}${D('dmm').s.fuse ? '' : ' · ' + t(I('fuse blown','предохранитель сгорел'))}</span>` : ''}${c != null ? `<span class="mono">⊂⊃ ${fmt(c, 2)} mA</span>` : ''}`;
+}
+
+/* =========================================================================
+   CH.18 — instrument model, standards, adjustments
+   Units: SI (kPa). PT range 0–600 kPa → 4–20 mA. Tolerance ±0.25 % of span.
+   ========================================================================= */
+const SPAN_KPA = (EMB && EMB.span) || 600, SK = SPAN_KPA / 600, TOL = .25, PIV = 4, TOLMA = TOL / 100 * 16, TOLK = TOL / 100 * SPAN_KPA;
+const PDEC = SK < .2 ? 2 : SK < 1 ? 1 : 0, kf = v => fmt(v, PDEC);
+const ptK = pc => +(pc / 100 * SPAN_KPA).toFixed(4);
+const LK = id => EMB && EMB.key ? EMB.key : id;
+const TAGA = (EMB && EMB.tag) || 'PT-2', TAGS = (EMB && EMB.tag) || 'PT-3';
+const spanTxt = s0 => { const s = SPAN_KPA === 600 ? s0 : s0.replace(/0, 150, 300, 450, 600/g, PTS.map(p => kf(ptK(p))).join(', ')).replace(/150, 300, 450, 600/g, [25, 50, 75, 100].map(p => kf(ptK(p))).join(', ')).replace(/450, 300, 150, 0/g, [75, 50, 25, 0].map(p => kf(ptK(p))).join(', '))
+  .replace(/±1[.,]5 (kPa|кПа)/g, (m, u) => '±' + kf(TOLK) + ' ' + u).replace(/P \/ 600/g, 'P / ' + kf(SPAN_KPA)).replace(/0–600/g, '0–' + kf(SPAN_KPA)).replace(/\b600 (kPa|кПа)/g, (m, u) => kf(SPAN_KPA) + ' ' + u).replace(/\b0 (kPa|кПа) →/g, (m, u) => '0 ' + u + ' →');
+  return s.replace(/PT-2/g, TAGA).replace(/PT-3/g, TAGS); };
+const PTS = [0, 25, 50, 75, 100];
+const UD = [[0,'u'],[25,'u'],[50,'u'],[75,'u'],[100,'u'],[75,'d'],[50,'d'],[25,'d'],[0,'d']];
+const ideal = pc => 4 + 16 * pc / 100;
+const DAY = 864e5, T0 = Date.now();
+const dstr = ms => { const d = new Date(ms), p = n => String(n).padStart(2, '0'); return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear(); };
+const accT = (pc, U) => I('±' + pc + ' % FS = ±' + (+U.toFixed(3)) + ' kPa', '±' + String(pc).replace('.', ',') + ' % ВП = ±' + String(+U.toFixed(3)).replace('.', ',') + ' кПа');
+const STD = {
+  A:{ short:I('DPG-1000 No. 1','ЭМ-1000 № 1'), n:I('Reference digital pressure gauge DPG-1000, No. 1','Эталонный цифровой манометр ЭМ-1000, № 1'), rng:'0–' + +(1000 * SK).toFixed(1), acc:accT(.02, .2 * SK), U:.2 * SK, cert:T0 + 140 * DAY, res:Math.max(.001, .01 * SK), wander:0, digital:true },
+  B:{ short:I('DPG-1000 No. 2','ЭМ-1000 № 2'), n:I('Reference digital pressure gauge DPG-1000, No. 2','Эталонный цифровой манометр ЭМ-1000, № 2'), rng:'0–' + +(1000 * SK).toFixed(1), acc:accT(.02, .2 * SK), U:.2 * SK, cert:T0 - 63 * DAY, res:Math.max(.001, .01 * SK), wander:0, digital:true },
+  C:{ short:I('Test gauge cl. 1.0','Манометр кл. 1,0'), n:I('Test gauge, accuracy class 1.0','Манометр технический, класс точности 1,0'), rng:'0–' + +(1000 * SK).toFixed(1), acc:accT(1, 10 * SK), U:10 * SK, cert:T0 + 200 * DAY, res:5 * SK, wander:8 * SK, digital:false, ph:1.3 },
+  D:{ short:I('DG-16 digital','ЦМ-16 цифровой'), n:I('Digital pressure gauge DG-16','Цифровой манометр ЦМ-16'), rng:'0–' + +(1600 * SK).toFixed(1), acc:accT(.1, 1.6 * SK), U:1.6 * SK, cert:T0 + 90 * DAY, res:.1 * SK, wander:1.4 * SK, digital:true, ph:.4 },
+};
+const stdOK = k => !!STD[k] && STD[k].cert > Date.now() && tur(k) >= 4;
+const tur = k => (TOL / 100 * SPAN_KPA) / STD[k].U;
+function stdRead(L){ const s = STD[L.std]; if (!s) return null; const b = s.wander ? s.wander * Math.sin(Date.now() / 5000 + s.ph) : 0; return +(Math.round((L.P + b) / s.res) * s.res).toFixed(4); }
+const k_damp = s => t(I('damping ', 'демпф. ')) + fmt(s.damp, 1) + t(I(' s', ' с'));
+
+/* ---- analog transmitter: zero adds, span multiplies (pivot at LRV for faults),
+        the SPAN screw also shifts zero (interaction), LIN bends mid-scale, backlash = hysteresis ---- */
+function mechStep(s, P){ const h = s.h0 || 0; if (P > s.xm + h) s.xm = P - h; else if (P < s.xm - h) s.xm = P + h; }
+function anI(p, xm){ const x = xm / SPAN_KPA; return 4 + p.z0 + p.zA + 16 * x * (1 + p.k0 + p.sA) + p.sA * PIV + (p.l0 + p.lA) * 4 * x * (1 - x); }
+const xmAt = (h, pc, dir) => { const P = pc / 100 * SPAN_KPA; return dir === 'd' ? P + h : Math.max(0, P - h); };
+/* ---- smart transmitter: sensor (ADC) → PV → range → AO → DAC → mA ---- */
+const smPV = (p, P) => p.ta * (P * (1 + p.sg) + p.so) + p.tb;
+const smAO = (p, pv) => clamp(4 + 16 * (pv - p.lrv) / (p.urv - p.lrv), 3.8, 20.8);
+const smI = (p, ao) => (1 + p.dg) * ((ao - p.ob) / p.oa) + p.dof;
+const pvShown = s => s.pvF == null ? smPV(s, LAB().P) : s.pvF;
+const smAOnow = s => s.loop != null ? s.loop : smAO(s, pvShown(s));
+
+function settle(dt){ const L = LAB(); let ch = false;
+  Object.values(L.dev).forEach(d => { const s = d.s; if (d.type !== 'pta' && d.type !== 'pts') return;
+    const tg = d.type === 'pta' ? anI(s, s.xm) : smPV(s, L.P), k = d.type === 'pta' ? 'out' : 'pvF', cur = s[k];
+    let nv = cur; if (cur == null || s.damp <= 0) nv = tg; else if (dt > 0) nv = tg + (cur - tg) * Math.exp(-dt / s.damp);
+    if (Math.abs(nv - tg) < (d.type === 'pta' ? 2e-4 : 2e-3)) nv = tg;
+    if (nv !== cur) { if (cur == null || Math.abs(nv - cur) > 1e-5) ch = true; s[k] = nv; } });
+  return ch; }
+function setP(v, vent){ const L = LAB(), P0 = L.P; L.P = clamp(+(Math.round(v / SK) * SK).toFixed(4), 0, +(700 * SK).toFixed(4)); Object.values(L.dev).forEach(d => { if (d.type === 'pta') { mechStep(d.s, L.P); if (vent) d.s.xm = 0; } });
+  if (L.P > P0 + 1e-9) L.trk.dir = 'u'; else if (L.P < P0 - 1e-9 || vent) L.trk.dir = 'd';
+  if (vent) { L.trk.max = L.trk.min = 0; return; }
+  L.trk.max = Math.max(L.trk.max, L.P); L.trk.min = Math.min(L.trk.min, L.P); }
+const LDEF = () => LABS.find(l => l.id === G.cur);
+function afMaxErr(L){ const F = L.flags.f, d = D('tx'); if (d.type === 'pta') return Math.max(...UD.map(([pc, dir]) => Math.abs(anI(F, xmAt(F.h0, pc, dir)) - ideal(pc)) / 16 * 100));
+  return Math.max(...PTS.map(pc => Math.abs(smI(F, smAO(F, smPV(F, ptK(pc)))) - ideal(pc)) / 16 * 100)); }
+function alMaxErr(L){ const s = D('tx').s, d = D('tx'); if (d.type === 'pta') return Math.max(...UD.map(([pc, dir]) => Math.abs(anI(s, xmAt(s.h0, pc, dir)) - ideal(pc)) / 16 * 100));
+  return Math.max(...PTS.map(pc => Math.abs(smI(s, smAO(s, smPV(s, ptK(pc)))) - ideal(pc)) / 16 * 100)); }
+function logAdj(o){ const L = LAB(); L.adj.push({ o, at:L.adj.length + 1 }); }
+const afDone = (L = LAB()) => tableOK(L, 'af');
+function gate(){ const L = LAB(); if (afDone(L)) return true; L.stats.early++;
+  toast(t(I('First record the AS-FOUND data. Once you adjust, the original condition is lost for ever.','Сначала запишите «КАК НАЙДЕНО». После подстройки исходное состояние потеряно навсегда.')), true); return false; }
+function adjust(d, key, v, name){ if (!gate()) return; const L = LAB(); d.s[key] = +(d.s[key] + v).toFixed(4); logAdj(name); if (key !== 'lA') needless();
+  if (key === 'lA' && L.flags.f.type !== 'lin') L.stats.lin++; }
+function inspect(d){ const L = LAB(); if (!gate()) return; L.flags.insp = true;
+  toast(d.s.h0 > 0 ? t(I('Cover off: the flexure under the lever is cracked at its root, rub marks on the lever pivot. Friction → the output lags the input.','Под крышкой: пружинная подвеска рычага треснула у основания, на оси рычага следы трения. Трение → выход отстаёт от входа.'))
+    : t(I('Mechanism clean: flexure intact, pivot free, no play.','Механизм чистый: подвеска целая, ось свободная, люфта нет.'))); }
+function replacePart(d){ const L = LAB(), s = d.s; if (!gate()) return;
+  if (s.h0 > 0) { s.h0 = 0; s.xm = L.P; s.z0 = +(s.z0 + (Math.random() < .5 ? -1 : 1) * (.05 + Math.random() * .03)).toFixed(3); L.flags.rep = true; logAdj(I('flexure & pivot replaced','заменены подвеска и ось'));
+    toast(t(I('Flexure and pivot replaced. Any work inside the mechanism moves the zero — check zero and span again.','Подвеска и ось заменены. Любое вмешательство в механизм сдвигает ноль — заново проверьте ноль и диапазон.'))); }
+  else { L.stats.unneeded++; logAdj(I('flexure replaced (was OK)','подвеска заменена (была исправна)')); toast(t(I('The flexure was fine — unnecessary repair, the parts and the hour are wasted.','Подвеска была исправна — лишний ремонт: деталь и час работы потрачены зря.')), true); } }
+function setRange(k, v){ const L = LAB(), x = D('tx').s, o = x[k]; if ((k === 'lrv' && v >= x.urv) || (k === 'urv' && v <= x.lrv)) { toast(t(I('LRV must be below URV','LRV должен быть меньше URV')), true); return; }
+  x[k] = v; logAdj(I('HART: ' + k.toUpperCase() + ' ' + o + ' → ' + v + ' kPa', 'HART: ' + k.toUpperCase() + ' ' + o + ' → ' + v + ' кПа'));
+  if ((k === 'lrv' && v !== 0) || (k === 'urv' && v !== SPAN_KPA)) { L.stats.skew++; toast(t(I('Range changed. Note: re-ranging is NOT calibration — the sensor error is still there.','Диапазон изменён. Помните: перенастройка диапазона — НЕ калибровка, ошибка сенсора никуда не делась.'))); } }
+function sensorTrim(w, v){ needless(); const L = LAB(), x = D('tx').s, raw = L.P * (1 + x.sg) + x.so;
+  x['s' + w] = { raw, ref:v };
+  if (x.sL && x.sH && Math.abs(x.sH.raw - x.sL.raw) > SPAN_KPA / 12) { x.ta = (x.sH.ref - x.sL.ref) / (x.sH.raw - x.sL.raw); x.tb = x.sL.ref - x.ta * x.sL.raw; }
+  else if (x.sL && w === 'L') { x.ta = 1; x.tb = x.sL.ref - x.sL.raw; } else { x.tb = v - x.ta * raw; }
+  x.pvF = null; logAdj(I(`HART: sensor trim ${w === 'L' ? 'LOW' : 'HIGH'} = ${v} kPa`, `HART: подстройка сенсора ${w === 'L' ? 'НИЖН.' : 'ВЕРХН.'} = ${String(v).replace('.', ',')} кПа`)); }
+function outputTrim(){ const x = D('tx').s; x.oa = 1; x.ob = 0; x.loop = 4; recompute(); drawDesk();
+  const fail = () => { x.loop = null; toast(t(I('Output trim cancelled.','Подстройка выхода отменена.'))); };
+  ask(t(I('Output trim · 4 mA','Подстройка выхода · 4 мА')), t(I('The transmitter is now told to output 4.000 mA. Enter what the REFERENCE milliammeter shows, mA:','Датчику дана команда выдать 4,000 мА. Введите показание ЭТАЛОННОГО миллиамперметра, мА:')), m4 => {
+    x.loop = 20; recompute(); drawDesk();
+    setTimeout(() => ask(t(I('Output trim · 20 mA','Подстройка выхода · 20 мА')), t(I('Now 20.000 mA is commanded. Enter the milliammeter reading, mA:','Теперь задано 20,000 мА. Введите показание миллиамперметра, мА:')), m20 => {
+      const a = (m20 - m4) / 16, b = m4 - 4 * a; if (a < .9 || a > 1.1) { x.loop = null; toast(t(I('Readings make no sense — trim rejected. Is the meter in series and in mA?','Показания нелогичны — подстройка отклонена. Миллиамперметр включён в петлю и на mA?')), true); return; }
+      x.oa = a; x.ob = b; x.loop = null; needless(); logAdj(I(`HART: output trim 4 → ${m4}, 20 → ${m20} mA`, `HART: подстройка выхода 4 → ${String(m4).replace('.', ',')}, 20 → ${String(m20).replace('.', ',')} мА`)); }, fail), 120);
+  }, fail); }
+function hartOK(){ const h = D('hart'); if (!h || !h.s.con || !SOL) return false; const p = SOL.pw['tx.reg']; return !!(p && p.mode === 'reg' && txI() > 3.5 && loopIn('brd', 'Ra', 'Rb', 250)); }
+/* steady-state tolerance check at 5 points (both directions for analog) */
+function inTol(L){ const d = D('tx'), s = d.s;
+  if (d.type === 'pta') return UD.every(([pc, dir]) => Math.abs(anI(s, xmAt(s.h0, pc, dir)) - ideal(pc)) <= TOLMA + 1e-6);
+  return PTS.every(pc => { const P = ptK(pc), pv = smPV(s, P); return Math.abs(smI(s, smAO(s, pv)) - ideal(pc)) <= TOLMA + 1e-6 && Math.abs(pv - P) <= TOLK; }); }
+
+/* ---- ask (numeric entry in the bottom sheet) ---- */
+let ASK = null;
+function ask(title, label, cb, onCancel){ ASK = { cb, onCancel };
+  $('menuW').innerHTML = `<div class="menu"><div class="menu-in"><div class="menu-h"><span>${esc(title)}</span><button class="ib" data-a="askno">✕</button></div>
+    <label class="small" for="askIn">${esc(label)}</label><div class="row"><input id="askIn" class="field-in mono" style="max-width:220px" inputmode="decimal" autocomplete="off"><button class="btn small" data-a="askok">OK</button></div></div></div>`;
+  setTimeout(() => { const i = $('askIn'); if (i) i.focus(); }, 60); }
+
+/* ---- desk extras: pneumatic tubing, HART clip leads ---- */
+function deskUnder(L){ const pr = D('press'), tx = D('tx'), rf = D('ref'); if (!pr || !tx) return '';
+  const P = (d) => [d.x + DT[d.type].port[0], d.y + DT[d.type].port[1]], A = P(pr), T = P(tx), Jx = T[0] - 45;
+  let h = `<path d="M${A[0]} ${A[1]} H${Jx} V${T[1] + 28} H${T[0]} V${T[1]}" fill="none" stroke="#56636f" stroke-width="9" stroke-linejoin="round"/><path d="M${A[0]} ${A[1]} H${Jx} V${T[1] + 28} H${T[0]} V${T[1]}" fill="none" stroke="#8a9aa8" stroke-width="4" stroke-linejoin="round"/>`;
+  if (rf) { const R = P(rf); h += `<path d="M${Jx} ${R[1] - 22} H${R[0]} V${R[1]}" fill="none" stroke="#56636f" stroke-width="9" stroke-linejoin="round"/><path d="M${Jx} ${R[1] - 22} H${R[0]} V${R[1]}" fill="none" stroke="#8a9aa8" stroke-width="4" stroke-linejoin="round"/><circle cx="${Jx}" cy="${R[1] - 22}" r="7" fill="#8a9aa8"/>`; }
+  return h; }
+function deskOver(L){ const h = D('hart'), tx = D('tx'); if (!h || !h.s.con || !tx) return '';
+  const T = allTerms(), a = T['tx:+'], b = T['tx:-'], x = h.x;
+  return [[h.y + 186, a, '#D9493C'], [h.y + 206, b, '#1b232c']].map(([y, p, c]) => `<path d="M${x} ${y} C${x - 160} ${y + 40}, ${p.x + 30} ${p.y + 110}, ${p.x + 6} ${p.y + 12}" fill="none" stroke="${c}" stroke-width="3" stroke-dasharray="7 4"/><rect x="${p.x - 2}" y="${p.y + 8}" width="16" height="9" rx="2" fill="${c}"/>`).join(''); }
+
+/* =========================================================================
+   LABS — ch.18
+   ========================================================================= */
+const txI = (id = 'tx', S = SOL) => { const p = S && S.pw[id + '.reg']; return p ? p.I * 1000 : 0; };
+const near = (a, b, tol) => a != null && b != null && Math.abs(a - b) <= tol + 1e-9;
+const iR = (dev, a, b, ohm, S = SOL) => Math.abs(S.V(dev + ':' + a) - S.V(dev + ':' + b)) / ohm * 1000;
+const loopIn = (devId, a, b, ohm) => { const i = txI(); return i > 3.5 && near(iR(devId, a, b, ohm), i, .2); };
+const OL = (items) => `<ol>${items.map(x => `<li>${x}</li>`).join('')}</ol>`;
+const UL = (items) => `<ul>${items.map(x => `<li>${x}</li>`).join('')}</ul>`;
+const sgn = () => Math.random() < .5 ? -1 : 1, rnd = (a, b) => a + Math.random() * (b - a);
+const KPA = I('kPa', 'кПа');
+const rowsUD = () => UD.map(([pc, dir]) => ({ k:'r' + pc + dir, pc, dir, l:pc + ' % ' + (dir === 'u' ? '↑' : '↓') }));
+const rowsUP = () => PTS.map(pc => ({ k:'r' + pc + 'u', pc, dir:'u', l:pc + ' % ↑' }));
+const colP = { c:'P', h:I('Std, kPa','Эталон, кПа'), src:'ref', tol:Math.max(.3 * SK, .01) }, colE = { c:'E', h:I('Ideal, mA','Ожид., мА'), tol:.01 },
+  colM = { c:'M', h:I('Meas., mA','Изм., мА'), src:'dmm', tol:.03 }, colEr = { c:'Er', h:I('Error, %','Погр., %'), tol:.03 }, colEa = { c:'Er', h:I('Error, %','Погр., %'), auto:true };
+const userOr = (L, tb, r, c, dflt) => { const v = num(L.cells[tb + '.' + r.k + '.' + c]); return v == null ? dflt : v; };
+const errPc = (m, pc) => (m - ideal(pc)) / 16 * 100;
+const HOW = I(UL(['<b>Pressure:</b> tap the hand pump — coarse ±50, fine ±5, vernier ±1 kPa, vent. Set the pressure by the <b>standard</b>, not by the pump.','<b>Adjustments of PT-2:</b> tap the transmitter → open the cover → screws ZERO, SPAN (LIN) and damping.','<b>Multimeter:</b> selector mA, red lead in the mA jack, probes on TEST+ and TEST− (no need to break the loop).','<b>Recording:</b> tap a cell in a "Std" or "Meas." column (or PV/AO) → <b>"Record reading"</b>. Calculated columns are yours to type.','<b>HART:</b> tap the communicator → clip onto the loop → menu.']),
+  UL(['<b>Давление:</b> нажмите на насос — грубо ±50, тонко ±5, верньер ±1 кПа, сброс. Давление выставляйте по <b>эталону</b>, а не по насосу.','<b>Регулировки PT-2:</b> нажмите на датчик → откройте крышку → винты НОЛЬ, ДИАПАЗОН (LIN) и демпфирование.','<b>Мультиметр:</b> переключатель mA, красный провод в гнезде mA, щупы на TEST+ и TEST− (петлю разрывать не нужно).','<b>Запись:</b> нажмите ячейку в столбце «Эталон» или «Изм.» (или PV/AO) → <b>«Записать показание»</b>. Расчётные столбцы заполняете сами.','<b>HART:</b> нажмите на коммуникатор → подключите к петле → меню.']));
+/* variant A: about 1 run in 6 the instrument is already within tolerance — the right decision is PASS, leave it untouched */
+const OKP = 1 / 6, isOK = (L = LAB()) => !!(L.flags.f && L.flags.f.type === 'ok');
+function okAn(s){ s.z0 = +(sgn() * rnd(.004, .014)).toFixed(3); s.k0 = +(sgn() * rnd(.0003, .0008)).toFixed(4); }
+function needless(){ const L = LAB(); if (!isOK(L)) return; if (!L.stats.needless) toast(t(I('This instrument PASSED as found — a passing instrument is not adjusted. Penalty.','Прибор был ГОДЕН «как найдено» — годный прибор не подстраивают. Штраф.')), true); L.stats.needless = 1; }
+const VERD_AN = [I('PASS — every point within ±0.25 %','ГОДЕН — все точки в пределах ±0,25 %'), I('Zero shift','Смещение нуля'), I('Span error','Ошибка диапазона'), I('Zero + span','Ноль + диапазон'), I('Linearity error','Нелинейность'), I('Hysteresis','Гистерезис')];
+
+/* ---- hints: what exactly is still missing for a step, from the current state ---- */
+const RL = r => r.pc + ' % ' + (r.dir === 'u' ? '↑' : '↓');
+function hStd(L){ if (!L.std) return I('Open «Standards cabinet» below and take a standard: TUR = ' + kf(TOLK) + ' ÷ its uncertainty must be ≥ 4 and the certificate must be valid (compare with today\'s date).', 'Откройте ниже «Шкаф эталонов» и возьмите эталон: TUR = ' + kf(TOLK) + ' ÷ его погрешность должен быть ≥ 4, а аттестат — действовать (сравните с сегодняшней датой).');
+  const S = STD[L.std]; if (S.cert < Date.now()) return I('The standard on the bench has an EXPIRED certificate — take another one from the cabinet.', 'У эталона на столе ПРОСРОЧЕН аттестат — возьмите в шкафу другой.');
+  return I('TUR of the standard on the bench = ' + tur(L.std).toFixed(2) + ' : 1, less than 4 : 1 — take a more accurate one.', 'TUR эталона на столе = ' + fmt(tur(L.std), 2) + ' : 1, меньше 4 : 1 — возьмите более точный.'); }
+function hMeter(L){ const m = D('dmm'); if (!m) return null; const s = m.s;
+  if (!s.fuse) return I('The meter fuse is blown: tap the multimeter → «Replace the fuse».', 'Предохранитель мультиметра сгорел: нажмите на мультиметр → «Заменить предохранитель».');
+  if (s.mode !== 'mA') return I('Multimeter: tap it and turn the selector to mA.', 'Мультиметр: нажмите на него и поставьте переключатель на mA.');
+  if (s.jack !== 'mA') return I('Multimeter: move the red lead into the mA jack.', 'Мультиметр: переставьте красный провод в гнездо mA.');
+  if (L.probes.red !== 'tx:T+' || L.probes.black !== 'tx:T-') return I('Probes: tap the TEST+ terminal (T+) of the transmitter → «Red probe here», TEST− (T−) → «Black probe here».', 'Щупы: нажмите клемму TEST+ (T+) датчика → «Красный щуп сюда», TEST− (T−) → «Чёрный щуп сюда».');
+  if (txI() < 3.5) return I('There is no loop current — check that the power supply is on and the loop wires are in place.', 'В петле нет тока — проверьте, что источник питания включён и провода петли на месте.');
+  return null; }
+const COLH = { E:I('ideal current I = 4 + 16 · P / span','ожидаемый ток I = 4 + 16 · P / диапазон'), Er:I('error = (I meas − I ideal) / 16 × 100, with sign, 3 decimals','погрешность = (I изм − I ожид) / 16 × 100, со знаком, 3 знака'),
+  P:I('set the pressure exactly on the point BY THE STANDARD and record it (⇩)','выставьте давление точно на точку ПО ЭТАЛОНУ и запишите (⇩)'), M:I('record the current at the same pressure once it has settled (⇩)','запишите ток при том же давлении, когда он установится (⇩)'),
+  PV:I('record PV from HART (⇩)','запишите PV по HART (⇩)'), AO:I('record AO from HART (⇩)','запишите AO по HART (⇩)') };
+function hTable(L, id){ const def = LDEF(), T = def.tables.find(x => x.id === id), hm = hMeter(L); if (hm) return hm;
+  if (def.smart && !hartOK()) return I('Connect the HART communicator — the PV and AO columns are read through it.', 'Подключите HART-коммуникатор — столбцы PV и AO читаются через него.');
+  for (const r of T.rows) for (const c of T.cols) { if (c.auto) continue; const v = L.cells[id + '.' + r.k + '.' + c.c];
+    const nm = t(c.h), row = RL(r) + ' (' + kf(ptK(r.pc)) + ' ' + t(KPA) + ')';
+    if (v == null || v === '') { let ex = t(COLH[c.c]);
+      if (c.src && r.pc > 0 && L.trk.dir !== r.dir && Math.abs(L.P - ptK(r.pc)) < .6 * SK) ex += t(r.dir === 'u' ? I(' — but you came to this point from above: release below it and come up again', ' — но вы подошли к точке сверху: стравите ниже и поднимитесь снова') : I(' — but you came to this point from below: pump above it and come down again', ' — но вы подошли к точке снизу: поднимите выше и опуститесь снова'));
+      return I('Row ' + row + ': fill «' + nm + '» — ' + ex + '.', 'Строка ' + row + ': заполните «' + nm + '» — ' + ex + '.'); }
+    if (!near(num(v), T.exp(r, c.c, L), c.tol)) return I('Row ' + row + ': «' + nm + '» = ' + v + ' is wrong. ' + (c.src ? 'Record it again: pressure exactly on the point, current settled (damping 0 s).' : 'Check: ' + t(COLH[c.c]) + '.'), 'Строка ' + row + ': «' + nm + '» = ' + v + ' — неверно. ' + (c.src ? 'Запишите заново: давление точно на точке, ток установился (демпфирование 0 с).' : 'Проверьте: ' + t(COLH[c.c]) + '.')); }
+  return I('The record is complete.', 'Протокол заполнен.'); }
+function hDiag(L, q){ if (!tableOK(L, 'af')) return I('The diagnosis question opens when the AS-FOUND record is complete and correct. ', 'Вопрос о диагнозе откроется, когда протокол «как найдено» заполнен и верен. ') ;
+  const w = (L.qw && L.qw[q] || []).length; return w ? I('A wrong option is already crossed out (penalty in the log). Look at the shape of the error column again: all within ±0.25 % (PASS) / same everywhere / growing to 100 % / hump in the middle / up ≠ down.', 'Неверный вариант уже зачёркнут (штраф в журнале). Посмотрите на форму столбца погрешностей ещё раз: всё в пределах ±0,25 % (ГОДЕН) / одинаково везде / растёт к 100 % / «горб» в середине / вверх ≠ вниз.')
+    : I('Answer the question under the AS-FOUND record.', 'Ответьте на вопрос под протоколом «как найдено».'); }
+function hAnalogTol(L){ const s = D('tx').s; if (!s.cover) return I('Tap PT-2 → «Open the adjustment cover».', 'Нажмите на PT-2 → «Открыть крышку регулировок».');
+  const e = pc => anI(s, xmAt(s.h0, pc, 'u')) - ideal(pc), e0 = e(0), e1 = e(100), e5 = e(50) - (e0 + e1) / 2, f = v => (v > 0 ? '+' : '') + fmt(v, 3) + t(I(' mA', ' мА'));
+  if (s.h0 > 0) return I('Up and down still differ by ' + fmt(2 * s.h0 / SPAN_KPA * 100, 2) + ' % — that is hysteresis: «Inspect the mechanism» and «Replace the flexure» (screws will not fix it).', 'Вверх и вниз всё ещё расходятся на ' + fmt(2 * s.h0 / SPAN_KPA * 100, 2) + ' % — это гистерезис: «Осмотреть механизм» и «Заменить подвеску» (винтами не лечится).');
+  if (LDEF().lin && Math.abs(e5) > TOLMA * .6) return I('Mid-scale (300) error ' + f(e5) + ' relative to the ends — turn LIN at 50 % of the range, then zero and span again.', 'В середине (50 %) ошибка ' + f(e5) + ' относительно концов — крутите LIN при 50 % диапазона, затем снова ноль и диапазон.');
+  if (Math.abs(e0) > TOLMA) return I('At 0 kPa the error is ' + f(e0) + ': vent to 0 and turn ZERO until the meter shows 4.00 mA.', 'При 0 кПа ошибка ' + f(e0) + ': сбросьте давление в 0 и крутите НОЛЬ, пока мультиметр не покажет 4,00 мА.');
+  if (Math.abs(e1) > TOLMA) return I('At ' + kf(SPAN_KPA) + ' kPa the error is ' + f(e1) + ': set ' + kf(SPAN_KPA) + ' kPa by the standard and turn SPAN to 20.00 mA — then check 0 again (the span screw moves the zero).', 'При ' + kf(SPAN_KPA) + ' кПа ошибка ' + f(e1) + ': выставьте ' + kf(SPAN_KPA) + ' кПа по эталону и крутите ДИАПАЗОН до 20,00 мА — затем снова проверьте 0 (винт диапазона сдвигает ноль).');
+  return I('Some intermediate point is still out of ±0.25 % — check 25/50/75 % and split the error.', 'Какая-то промежуточная точка ещё вне ±0,25 % — проверьте 25/50/75 % и разделите ошибку.'); }
+function hSmartTol(L){ const s = D('tx').s, P = SPAN_KPA, pvE = smPV(s, P) - P, outE = smI(s, smAO(s, smPV(s, P))) - smAO(s, smPV(s, P));
+  if (s.lrv !== 0 || s.urv !== SPAN_KPA) return I('First return the range: HART → LRV = 0, URV = ' + kf(SPAN_KPA) + ' kPa. The range is not a calibration.', 'Сначала верните диапазон: HART → LRV = 0, URV = ' + kf(SPAN_KPA) + ' кПа. Диапазон — не калибровка.');
+  if (Math.abs(pvE) > TOLK) return I('At ' + kf(P) + ' kPa PV differs from the standard by ' + fmt(pvE, 2) + ' kPa → sensor trim: at 0 kPa «Sensor trim: LOW», enter the STANDARD reading; at ' + kf(P) + ' kPa «HIGH», enter the standard reading.', 'При ' + kf(P) + ' кПа PV отличается от эталона на ' + fmt(pvE, 2) + ' кПа → подстройка сенсора: при 0 кПа «Подстройка сенсора: НИЖНЯЯ», введите показание ЭТАЛОНА; при ' + kf(P) + ' кПа «ВЕРХНЯЯ», введите показание эталона.');
+  if (Math.abs(outE) > TOLMA * .5) return I('The current differs from AO by ' + fmt(outE, 3) + ' mA → output trim (HART menu). The multimeter must be in mA on TEST; type exactly what the multimeter shows.', 'Ток отличается от AO на ' + fmt(outE, 3) + ' мА → подстройка выхода (меню HART). Мультиметр — в мА на TEST; вводите ровно то, что он показывает.');
+  return I('Check all 5 points — something is still out of tolerance.', 'Проверьте все 5 точек — что-то ещё вне допуска.'); }
+const hCover = () => D('tx').s.cover ? I('Tap PT-2 → «Close the adjustment cover».', 'Нажмите на PT-2 → «Закрыть крышку регулировок».') : I('Done.', 'Готово.');
+const BENCH = (extra = []) => [['psu','psu',30,30,{ on:true, v:24 }], ['brd','board',500,30], ['press','press',30,330], ['ref','ref',290,330], ['dmm','dmm',770,300], ...extra];
+const LOOPW = [['psu:+','tx:+'], ['tx:-','brd:Ra'], ['brd:Rb','psu:-']];
+const snapAn = s => ({ z0:s.z0, k0:s.k0, l0:s.l0, h0:s.h0, zA:0, sA:0, lA:0 });
+const anTables = () => [
+  { id:'af', h:I('AS FOUND · 9 points up & down','КАК НАЙДЕНО · 9 точек вверх и вниз'), rows:rowsUD(), cols:[colP, colE, colM, colEr],
+    exp:(r, c, L) => { const F = L.flags.f, M = anI(F, xmAt(F.h0, r.pc, r.dir)); return c === 'P' ? ptK(r.pc) : c === 'E' ? ideal(r.pc) : c === 'M' ? M : errPc(userOr(L, 'af', r, 'M', M), r.pc); } },
+  { id:'al', h:I('AS LEFT · 9 points up & down','КАК ОСТАВЛЕНО · 9 точек вверх и вниз'), rows:rowsUD(), cols:[colP, colM, colEa],
+    exp:(r, c, L) => { const s = D('tx').s; return c === 'P' ? ptK(r.pc) : anI(s, xmAt(s.h0, r.pc, r.dir)); } } ];
+
+const LABS = [
+/* ------------------------------------------------------------------ L1 */
+{ id:'L1', n:1, sec:'18.2 · 18.3 · 18.7.1', title:I('Five-point check of an analog transmitter: zero and span','Поверка аналогового датчика по 5 точкам: ноль и диапазон'),
+  devices:BENCH([['tx','pta',290,30]]), prewire:LOOPW,
+  init(L){ const s = L.dev.tx.s, r = Math.random(), q = (1 - OKP) / 3, ty = r < OKP ? 'ok' : r < OKP + q ? 'zero' : r < OKP + 2 * q ? 'span' : 'zs';
+    if (ty === 'ok') okAn(s); else if (ty !== 'span') s.z0 = +(sgn() * rnd(.08, .16)).toFixed(3); if (ty !== 'zero' && ty !== 'ok') s.k0 = +(sgn() * rnd(.012, .02)).toFixed(4);
+    s.damp = 2; L.flags.f = Object.assign(snapAn(s), { type:ty }); L.flags.damp0 = 2; },
+  guide:{
+    goal:I('Check the analog transmitter PT-2 (0–600 kPa → 4–20 mA) at five points up and down, fill in the AS-FOUND record, find the type of error, adjust zero and span (they interact!) and fill in the AS-LEFT record.','Проверить аналоговый датчик PT-2 (0–600 кПа → 4–20 мА) по пяти точкам вверх и вниз, заполнить протокол «как найдено», определить тип ошибки, настроить ноль и диапазон (они влияют друг на друга!) и заполнить протокол «как оставлено».'),
+    equip:I(UL(['24 V supply and a 250 Ω resistor — the loop is already wired.','PT-2: under the cover are the ZERO and SPAN screws and the damping pot.','Hand pump-calibrator: coarse, fine, vernier, vent. Its own indicator is rough — do not use it for readings.','Pressure standard — take it from the standards cabinet (right panel).','Multimeter — mA on the TEST terminals.']), UL(['Источник 24 В и резистор 250 Ом — петля уже собрана.','PT-2: под крышкой винты НОЛЬ и ДИАПАЗОН и потенциометр демпфирования.','Ручной насос-калибратор: грубо, тонко, верньер, сброс. Его указатель грубый — показания по нему не снимают.','Эталон давления — возьмите в шкафу эталонов (панель справа).','Мультиметр — мА на клеммах TEST.'])),
+    theory:I(`<p><b>Ideal current</b> I = 4 + 16 · P / 600. <b>Error</b> = (I<sub>meas</sub> − I<sub>ideal</sub>) / 16 mA × 100 %. The sign matters: "−" means the instrument reads low. Tolerance ±0.25 % = ±0.04 mA = ±1.5 kPa.</p>
+      <p><b>Standard.</b> TUR = tolerance of the instrument / uncertainty of the standard, at least 4 : 1, and the certificate must be valid. Calibrating to ±0.25 % with a ±1 % gauge is shooting at a moving target (Kuphaldt 18.10).</p>
+      <p><b>Damping</b> goes to minimum for the calibration, otherwise the output lags the pressure. Afterwards — back to the original value.</p>
+      <p><b>Fingerprints:</b> zero — the same shift at every point; span — ~0 at LRV, growing toward URV; both — a shift at LRV plus growth.</p>
+      <p><b>Zero and span interact</b> in an analog instrument: turning SPAN moves the zero. So: zero at 0 % → span at 100 % → zero again → span again, until both ends are in tolerance.</p>
+      <p><b>Approach the points</b> going up only from below, going down only from above. Overshot? Release below and approach again.</p>
+      <p><b>Decision after AS FOUND.</b> If every point is within ±0.25 %, the instrument <b>PASSES</b>: do not touch the screws — an adjustment can only add risk. Fill in AS LEFT anyway: it repeats the check and proves the instrument was left as found. Not every instrument on the bench is faulty.</p>`,
+      `<p><b>Ожидаемый ток</b> I = 4 + 16 · P / 600. <b>Погрешность</b> = (I<sub>изм</sub> − I<sub>ожид</sub>) / 16 мА × 100 %. Знак важен: «−» — прибор занижает. Допуск ±0,25 % = ±0,04 мА = ±1,5 кПа.</p>
+      <p><b>Эталон.</b> TUR = допуск прибора / погрешность эталона, не менее 4 : 1, и аттестат должен действовать. Настраивать в ±0,25 % по манометру ±1 % — стрелять по движущейся мишени (Kuphaldt 18.10).</p>
+      <p><b>Демпфирование</b> на время поверки — на минимум, иначе выход догоняет давление с опозданием. После — вернуть исходное.</p>
+      <p><b>«Отпечатки»:</b> ноль — одинаковый сдвиг во всех точках; диапазон — около 0 в НПИ и растёт к ВПИ; оба — сдвиг в НПИ плюс рост.</p>
+      <p><b>Ноль и диапазон взаимосвязаны</b> у аналогового прибора: поворот ДИАПАЗОНА сдвигает ноль. Поэтому: ноль при 0 % → диапазон при 100 % → снова ноль → снова диапазон, пока оба конца не в допуске.</p>
+      <p><b>Подход к точкам:</b> вверх — только снизу, вниз — только сверху. Перелетели — стравите ниже и подойдите снова.</p>
+      <p><b>Решение после «КАК НАЙДЕНО».</b> Если все точки в пределах ±0,25 %, прибор <b>ГОДЕН</b>: винты не трогают — подстройка только добавит риск. «КАК ОСТАВЛЕНО» всё равно заполняют: это повторная проверка, она подтверждает, что прибор оставлен как найден. Не каждый прибор на стенде неисправен.</p>`),
+    scheme:I('Loop: PSU + → PT-2 + → PT-2 − → 250 Ω → PSU −. Air: pump → tee → PT-2 and standard. Multimeter (mA): TEST+ / TEST−.','Петля: ИП + → PT-2 + → PT-2 − → 250 Ом → ИП −. Воздух: насос → тройник → PT-2 и эталон. Мультиметр (мА): TEST+ / TEST−.'),
+    proc:I(OL(['Take a standard from the cabinet: check TUR and the certificate date.','Open the PT-2 cover and set damping to 0 s. Note the original value (2 s).','Multimeter: selector mA, red lead in the mA jack, probes on TEST+ and TEST−.','AS FOUND: at 0, 150, 300, 450, 600 kPa going up and 450, 300, 150, 0 going down set the pressure by the standard, record the standard and the current, calculate the ideal current and the error.','Make the diagnosis.','Adjust: 0 kPa → ZERO to 4.00 mA; 600 kPa → SPAN to 20.00 mA; repeat until both ends are in tolerance.','AS LEFT: record all 9 points again.','Set damping back to 2 s and close the cover.']),
+      OL(['Возьмите эталон в шкафу: проверьте TUR и срок аттестата.','Откройте крышку PT-2 и поставьте демпфирование 0 с. Запомните исходное значение (2 с).','Мультиметр: переключатель mA, красный провод в гнезде mA, щупы на TEST+ и TEST−.','КАК НАЙДЕНО: при 0, 150, 300, 450, 600 кПа вверх и 450, 300, 150, 0 вниз выставьте давление по эталону, запишите эталон и ток, рассчитайте ожидаемый ток и погрешность.','Поставьте диагноз.','Настройка: 0 кПа → НОЛЬ до 4,00 мА; 600 кПа → ДИАПАЗОН до 20,00 мА; повторяйте, пока оба конца не в допуске.','КАК ОСТАВЛЕНО: снова запишите все 9 точек.','Верните демпфирование 2 с и закройте крышку.'])),
+    errors:I(UL(['Adjusting before the as-found record — the original condition is lost (the bench will not let you).','Adjusting an instrument that passed as found.','Recording with damping on — the current has not settled yet.','Overshooting a point on the way up.','A standard with TUR < 4 or an expired certificate.','Forgetting to restore damping — the controller gets a different signal than before.']), UL(['Подстройка до записи «как найдено» — исходное состояние потеряно (стенд этого не даст).','Подстройка прибора, который был годен «как найдено».','Запись с включённым демпфированием — ток ещё не установился.','Перелёт точки при проходе вверх.','Эталон с TUR < 4 или просроченным аттестатом.','Забыли вернуть демпфирование — регулятор получит сигнал не таким, как раньше.'])),
+    ctrl:I(OL(['How do you tell a zero error from a span error by the as-found table?','Why do you check the zero again after turning SPAN?','What is TUR and why at least 4 : 1?','Why record both AS FOUND and AS LEFT?','Why is damping set to minimum during calibration and restored afterwards?']), OL(['Как по таблице «как найдено» отличить ошибку нуля от ошибки диапазона?','Почему после поворота ДИАПАЗОНА снова проверяют ноль?','Что такое TUR и почему не менее 4 : 1?','Зачем записывать и «как найдено», и «как оставлено»?','Почему на время поверки демпфирование ставят на минимум, а потом возвращают?'])) },
+  steps:[
+    { t:I('Standard: TUR ≥ 4 : 1, certificate valid','Эталон: TUR ≥ 4 : 1, аттестат действует'), ok:L => stdOK(L.std), hint:hStd },
+    { t:I('Damping set to 0 s for the calibration','Демпфирование 0 с на время поверки'), ok:L => D('tx').s.damp === 0, hint:L => D('tx').s.cover ? I('In the PT-2 menu choose «DAMPING → 0 s» (now ' + fmt(D('tx').s.damp, 1) + ' s; remember it — you will restore it).', 'В меню PT-2 выберите «ДЕМПФИРОВАНИЕ → 0 с» (сейчас ' + fmt(D('tx').s.damp, 1) + ' с; запомните — потом вернёте).') : I('Damping is under the cover: tap PT-2 → «Open the adjustment cover».', 'Демпфирование под крышкой: нажмите на PT-2 → «Открыть крышку регулировок».') },
+    { t:I('AS FOUND record correct (9 points)','Протокол «как найдено» верен (9 точек)'), ok:L => tableOK(L, 'af'), need:[0], hint:L => hTable(L, 'af') },
+    { t:I('Correct diagnosis','Верный диагноз'), ok:L => L.q.v === { ok:0, zero:1, span:2, zs:3 }[L.flags.f.type], need:[2], hint:L => hDiag(L, 'v') },
+    { t:I('Within ±0.25 % at every point','В допуске ±0,25 % во всех точках'), ok:L => inTol(L), need:[2], hint:hAnalogTol },
+    { t:I('AS LEFT record correct','Протокол «как оставлено» верен'), ok:L => tableOK(L, 'al'), need:[4], hint:L => hTable(L, 'al') },
+    { t:I('Damping back to 2 s, cover closed','Демпфирование снова 2 с, крышка закрыта'), ok:L => D('tx').s.damp === 2 && !D('tx').s.cover, need:[1, 5], hint:L => D('tx').s.damp !== 2 ? (D('tx').s.cover ? I('PT-2 menu → «DAMPING → 2 s» (the original value).', 'Меню PT-2 → «ДЕМПФИРОВАНИЕ → 2 с» (исходное значение).') : I('Open the cover and set damping back to 2 s.', 'Откройте крышку и верните демпфирование 2 с.')) : hCover() },
+  ],
+  tables:anTables(),
+  qs:[{ key:'v', q:I('Diagnosis by the AS-FOUND record:','Диагноз по протоколу «как найдено»:'), o:VERD_AN, a:L => ({ ok:0, zero:1, span:2, zs:3 })[L.flags.f.type] }] },
+/* ------------------------------------------------------------------ L2 */
+{ id:'L2', n:2, sec:'18.3.1 · 18.7.1 · 18.7.2', title:I('Linearity and hysteresis: what screws can fix and what they cannot','Нелинейность и гистерезис: что лечится винтами, а что — нет'), lin:true, mech:true,
+  devices:BENCH([['tx','pta',290,30]]), prewire:LOOPW,
+  init(L){ const s = L.dev.tx.s, r = Math.random(), ty = r < OKP ? 'ok' : r < OKP + (1 - OKP) / 2 ? 'lin' : 'hys';
+    if (ty === 'ok') okAn(s); else s.z0 = +(sgn() * rnd(.02, .035)).toFixed(3); if (ty === 'lin') s.l0 = +(sgn() * rnd(.09, .13)).toFixed(3); else if (ty === 'hys') s.h0 = +rnd(1.7, 2.4).toFixed(2);
+    L.flags.f = Object.assign(snapAn(s), { type:ty }); },
+  guide:{
+    goal:I('Recognise a linearity error and a hysteresis error by the up-down record, fix each one the right way, and keep a log of every adjustment.','Распознать по протоколу вверх-вниз нелинейность и гистерезис, исправить каждый правильным способом и вести журнал всех подстроек.'),
+    equip:I(UL(['The same bench as Lab 1. PT-2 also has a LIN screw under the cover.','The mechanism (bourdon tube, lever, flexure) can be inspected and the flexure replaced — but only after the as-found record.']), UL(['Тот же стенд, что в ЛР 1. У PT-2 под крышкой есть ещё винт LIN.','Механизм (трубку Бурдона, рычаг, пружинную подвеску) можно осмотреть и заменить подвеску — но только после записи «как найдено».'])),
+    theory:I(`<p><b>Linearity error:</b> the ends are close, the middle bulges up or sags down — the response is no longer a straight line, so zero and span alone cannot fix it. Touch LIN only if the tolerance cannot be met otherwise; if there is no LIN screw, "split the error" between top and bottom (Kuphaldt 18.3.1, 18.7.1).</p>
+      <p><b>Hysteresis:</b> going up the instrument reads low, going down it reads high, at the same points. The cause is friction or play: a cracked flexure, a worn pivot, a loose link. <b>No screw fixes it</b> — you repair the mechanism, and after any work inside it you check zero and span again.</p>
+      <p>Only an <b>up-down test</b> shows hysteresis. Example from the textbook: 25 % up 7.98 mA, down 8.03 mA → 0.313 % of span.</p>
+      <p><b>Log every adjustment</b> (how much you turned what): if you get lost, you can go back to where you started (18.7.2).</p>
+      <p>If the AS-FOUND record shows every point within ±0.25 % up and down, the answer is <b>PASS</b> — no LIN, no repair, no screws.</p>`,
+      `<p><b>Нелинейность:</b> концы близки к норме, середина «горбом» вверх или вниз — характеристика уже не прямая, ноль и диапазон её не исправят. LIN трогают, только если иначе в допуск не уложиться; если винта LIN нет, «делят ошибку» между верхом и низом (Kuphaldt 18.3.1, 18.7.1).</p>
+      <p><b>Гистерезис:</b> при подъёме прибор занижает, при спуске — завышает, в тех же точках. Причина — трение или люфт: треснувшая пружинная подвеска, изношенная ось, ослабленная тяга. <b>Винтами не лечится</b> — ремонтируют механизм, а после любого вмешательства в него заново проверяют ноль и диапазон.</p>
+      <p>Гистерезис виден только при <b>проходе вверх-вниз</b>. Пример из учебника: 25 % вверх 7,98 мА, вниз 8,03 мА → 0,313 % диапазона.</p>
+      <p><b>Записывайте каждую подстройку</b> (что и насколько крутили): если запутаетесь, можно вернуться к исходному состоянию (18.7.2).</p>
+      <p>Если в протоколе «как найдено» все точки вверх и вниз в пределах ±0,25 %, ответ — <b>ГОДЕН</b>: ни LIN, ни ремонта, ни винтов.</p>`),
+    scheme:I('As in Lab 1.','Как в ЛР 1.'),
+    proc:I(OL(['Take a valid standard (TUR ≥ 4 : 1).','Check damping is 0 s. Meter in mA on TEST.','AS FOUND: 9 points up and down, no overshoot.','Diagnosis: compare the "up" and "down" errors at the same points; look at the shape of the "up" curve.','Linearity → LIN at 50 %, then zero and span again. Hysteresis → inspect the mechanism, replace the flexure, then zero and span again.','AS LEFT: 9 points up and down.','Close the cover.']),
+      OL(['Возьмите годный эталон (TUR ≥ 4 : 1).','Проверьте, что демпфирование 0 с. Мультиметр — мА на TEST.','КАК НАЙДЕНО: 9 точек вверх и вниз, без перелётов.','Диагноз: сравните погрешности «вверх» и «вниз» в одних и тех же точках; посмотрите на форму кривой «вверх».','Нелинейность → LIN при 50 %, затем снова ноль и диапазон. Гистерезис → осмотрите механизм, замените подвеску, затем снова ноль и диапазон.','КАК ОСТАВЛЕНО: 9 точек вверх и вниз.','Закройте крышку.'])),
+    errors:I(UL(['Turning LIN to "fix" hysteresis — the up and down errors only move together.','Replacing parts on a healthy mechanism.','Not re-checking zero after the repair.','Checking only going up — hysteresis stays invisible.']), UL(['Крутить LIN, чтобы «вылечить» гистерезис, — погрешности вверх и вниз лишь смещаются вместе.','Замена деталей у исправного механизма.','Не проверить ноль после ремонта.','Проверка только на подъёме — гистерезис остаётся невидимым.'])),
+    ctrl:I(OL(['How does the up-down record of a hysteresis error differ from that of a linearity error?','Why can a screw not fix hysteresis?','What does "split the error" mean?','Why keep a log of adjustments?']), OL(['Чем протокол вверх-вниз при гистерезисе отличается от протокола при нелинейности?','Почему гистерезис не исправить винтом?','Что значит «разделить ошибку»?','Зачем вести журнал подстроек?'])) },
+  steps:[
+    { t:I('Standard: TUR ≥ 4 : 1, certificate valid','Эталон: TUR ≥ 4 : 1, аттестат действует'), ok:L => stdOK(L.std), hint:hStd },
+    { t:I('AS FOUND record correct (9 points)','Протокол «как найдено» верен (9 точек)'), ok:L => tableOK(L, 'af'), need:[0], hint:L => hTable(L, 'af') },
+    { t:I('Correct diagnosis','Верный диагноз'), ok:L => L.q.v === ({ ok:0, lin:4, hys:5 })[L.flags.f.type], need:[1], hint:L => hDiag(L, 'v') },
+    { t:I('Fixed the right way, within ±0.25 % up and down','Исправлено правильным способом, в допуске ±0,25 % вверх и вниз'), ok:L => inTol(L) && (L.flags.f.type !== 'hys' || L.flags.rep), need:[1], hint:hAnalogTol },
+    { t:I('AS LEFT record correct','Протокол «как оставлено» верен'), ok:L => tableOK(L, 'al'), need:[3], hint:L => hTable(L, 'al') },
+    { t:I('Cover closed','Крышка закрыта'), ok:L => !D('tx').s.cover, need:[4], hint:hCover },
+  ],
+  tables:anTables(),
+  qs:[{ key:'v', q:I('Diagnosis by the AS-FOUND record:','Диагноз по протоколу «как найдено»:'), o:VERD_AN, a:L => ({ ok:0, lin:4, hys:5 })[L.flags.f.type] }] },
+/* ------------------------------------------------------------------ L3 */
+{ id:'L3', n:3, sec:'18.5 · 18.7.1', title:I('Smart transmitter: is the error in the sensor or in the output?','«Умный» датчик: ошибка в сенсоре или в выходе?'), smart:true,
+  devices:BENCH([['tx','pts',290,30], ['hart','hart',770,30]]), prewire:LOOPW,
+  init(L){ const s = L.dev.tx.s, r = Math.random(), ty = r < OKP ? 'ok' : r < OKP + (1 - OKP) / 2 ? 'sensor' : 'output';
+    if (ty === 'ok') { s.so = +(sgn() * rnd(.15, .4) * SK).toFixed(4); s.sg = +(sgn() * rnd(.0003, .0008)).toFixed(4); }
+    else if (ty === 'sensor') { s.so = +(sgn() * rnd(2.5, 4) * SK).toFixed(4); s.sg = +(sgn() * rnd(.006, .01)).toFixed(4); } else { s.dof = +(sgn() * rnd(.06, .1)).toFixed(3); s.dg = +(sgn() * rnd(.004, .007)).toFixed(4); }
+    L.flags.f = { type:ty, sg:s.sg, so:s.so, ta:1, tb:0, dg:s.dg, dof:s.dof, oa:1, ob:0, lrv:0, urv:SPAN_KPA }; },
+  guide:{
+    goal:I('Find where the error of a smart transmitter lives — in the sensor (ADC) or in the output (DAC) — by comparing two standards with what the microprocessor "thinks" (HART), and perform the right trim. Do not "fix" it with LRV/URV.','Найти, где живёт ошибка «умного» датчика — в сенсоре (АЦП) или в выходе (ЦАП), сравнив два эталона с тем, что «думает» микропроцессор (HART), и выполнить правильную подстройку. Не «лечить» ошибку через LRV/URV.'),
+    equip:I(UL(['PT-3, smart, 0–600 kPa, HART. No screws.','HART communicator: PV, AO, LRV/URV, damping, sensor trim, output trim.','Two standards: pressure (input) and the multimeter in mA (output).','The 250 Ω resistor is needed for HART communication.']), UL(['PT-3, «умный», 0–600 кПа, HART. Винтов нет.','HART-коммуникатор: PV, AO, LRV/URV, демпфирование, подстройка сенсора, подстройка выхода.','Два эталона: давления (вход) и мультиметр в мА (выход).','Резистор 250 Ом нужен для связи по HART.'])),
+    theory:I(`<p>Inside: pressure → <b>sensor + ADC</b> → PV (digital) → range LRV/URV → AO (digital) → <b>DAC</b> → mA. An error can sit in either converter.</p>
+      <p><b>Diagnosis</b> (Kuphaldt 18.5): standard ≈ PV but DMM ≠ AO → output (DAC) error → <b>output trim</b>. Standard ≠ PV while DMM ≈ AO → sensor error → <b>sensor trim</b>. Without HART you only know "something is wrong".</p>
+      <p><b>Sensor trim:</b> apply LRV (0 kPa) → LOW trim, enter the standard's value; apply URV (600 kPa) → HIGH trim. Low and high do not interact — once each is enough.</p>
+      <p><b>Output trim:</b> the transmitter outputs 4 mA → you enter what the milliammeter shows; then 20 mA → enter. (In a plant — controller in MANUAL first.)</p>
+      <p><b>Trap:</b> setting LRV/URV so the current "comes out right" is <b>not</b> calibration: the digital PV stays wrong, square-root and strapping tables break. Example: the sensor sees 96 % at 100 % → 19.36 mA.</p>
+      <p>If PV and the current agree with the standards within tolerance at every point, the answer is <b>nowhere</b> — no trim. A trim of a healthy transmitter is a needless intervention.</p>`,
+      `<p>Внутри: давление → <b>сенсор + АЦП</b> → PV (цифровое) → диапазон LRV/URV → AO (цифровое) → <b>ЦАП</b> → мА. Ошибка может сидеть в любом из преобразователей.</p>
+      <p><b>Диагноз</b> (Kuphaldt 18.5): эталон ≈ PV, но мультиметр ≠ AO → ошибка выхода (ЦАП) → <b>подстройка выхода</b>. Эталон ≠ PV, а мультиметр ≈ AO → ошибка сенсора → <b>подстройка сенсора</b>. Без HART известно только «что-то не так».</p>
+      <p><b>Подстройка сенсора:</b> подать НПИ (0 кПа) → НИЖНЯЯ, ввести значение эталона; подать ВПИ (600 кПа) → ВЕРХНЯЯ. Нижняя и верхняя не влияют друг на друга — достаточно по разу.</p>
+      <p><b>Подстройка выхода:</b> датчик выдаёт 4 мА → вводите показание миллиамперметра; затем 20 мА → вводите. (На установке — сначала регулятор в РУЧНОЙ.)</p>
+      <p><b>Ловушка:</b> подобрать LRV/URV, чтобы ток «сошёлся», — <b>не</b> калибровка: цифровое PV остаётся неверным, ломаются корнеизвлечение и градуировочные таблицы. Пример: сенсор «видит» 96 % при 100 % → 19,36 мА.</p>
+      <p>Если PV и ток совпадают с эталонами в пределах допуска во всех точках, ответ — <b>нигде</b>, подстройка не нужна. Подстройка исправного датчика — лишнее вмешательство.</p>`),
+    scheme:I('Loop as before. HART clips onto PT-3 + / −. Meter (mA) on TEST.','Петля как раньше. HART — на + / − PT-3. Мультиметр (мА) — на TEST.'),
+    proc:I(OL(['Take a valid standard.','Connect the HART communicator; check damping 0 s.','AS FOUND at 0, 150, 300, 450, 600 kPa: standard, PV and AO from HART, mA from the meter; ideal current and error.','Diagnosis: where do the readings disagree?','Do the right trim (sensor: low at 0 kPa, high at 600 kPa; output: 4 and 20 mA).','Check that LRV = 0 and URV = 600 kPa.','AS LEFT: 5 points.']),
+      OL(['Возьмите годный эталон.','Подключите HART-коммуникатор; проверьте демпфирование 0 с.','КАК НАЙДЕНО при 0, 150, 300, 450, 600 кПа: эталон, PV и AO по HART, мА по мультиметру; ожидаемый ток и погрешность.','Диагноз: где расходятся показания?','Выполните правильную подстройку (сенсор: нижняя при 0 кПа, верхняя при 600 кПа; выход: 4 и 20 мА).','Проверьте, что LRV = 0 и URV = 600 кПа.','КАК ОСТАВЛЕНО: 5 точек.'])),
+    errors:I(UL(['Changing LRV/URV to make the current right.','Trimming the output when the sensor is wrong (or vice versa) — nothing changes.','Entering the pump\'s or the transmitter\'s own value instead of the standard\'s in a sensor trim.','Output trim with the meter not in mA / not on TEST.']), UL(['Менять LRV/URV, чтобы ток «сошёлся».','Подстраивать выход, когда виноват сенсор (или наоборот) — ничего не изменится.','Вводить при подстройке сенсора показание насоса или самого датчика вместо эталона.','Подстройка выхода, когда мультиметр не на мА / не на TEST.'])),
+    ctrl:I(OL(['Why are two standards (pressure and mA) needed for a smart transmitter?','What does HART show that the standards cannot?','Why is re-ranging not calibration?','When can a smart transmitter be re-ranged without a calibration?']), OL(['Зачем «умному» датчику два эталона (давления и мА)?','Что показывает HART, чего не покажут эталоны?','Почему перенастройка диапазона — не калибровка?','Когда «умный» датчик можно перенастроить без поверки?'])) },
+  steps:[
+    { t:I('Standard: TUR ≥ 4 : 1, certificate valid','Эталон: TUR ≥ 4 : 1, аттестат действует'), ok:L => stdOK(L.std), hint:hStd },
+    { t:I('HART communicator online','HART-коммуникатор на связи'), ok:L => hartOK(), hint:L => !D('hart').s.con ? I('Tap the HART communicator → «Clip the leads onto the loop».', 'Нажмите на HART-коммуникатор → «Подключить провода к петле».') : txI() < 3.5 ? I('No loop current: is the power supply on and the loop wired?', 'В петле нет тока: источник питания включён, петля собрана?') : I('HART needs ≥ 230 Ω in the loop: the 250 Ω resistor must stay in series.', 'HART нужно ≥ 230 Ом в петле: резистор 250 Ом должен оставаться в цепи.') },
+    { t:I('AS FOUND record correct (5 points + PV/AO)','Протокол «как найдено» верен (5 точек + PV/AO)'), ok:L => tableOK(L, 'af'), need:[0], hint:L => hTable(L, 'af') },
+    { t:I('Correct diagnosis','Верный диагноз'), ok:L => L.q.v === ({ ok:0, sensor:1, output:2 })[L.flags.f.type], need:[2], hint:L => hDiag(L, 'v') },
+    { t:I('Right trim done: PV and mA within tolerance','Нужная подстройка сделана: PV и мА в допуске'), ok:L => inTol(L), need:[2], hint:hSmartTol },
+    { t:I('Range untouched: LRV 0, URV 600 kPa','Диапазон не тронут: LRV 0, URV 600 кПа'), ok:L => D('tx').s.lrv === 0 && D('tx').s.urv === SPAN_KPA, need:[4], hint:L => I('HART → set LRV = 0 and URV = ' + kf(SPAN_KPA) + ' kPa again.', 'HART → снова задайте LRV = 0 и URV = ' + kf(SPAN_KPA) + ' кПа.') },
+    { t:I('AS LEFT record correct','Протокол «как оставлено» верен'), ok:L => tableOK(L, 'al'), need:[4], hint:L => hTable(L, 'al') },
+  ],
+  tables:[
+    { id:'af', h:I('AS FOUND · 5 points','КАК НАЙДЕНО · 5 точек'), rows:rowsUP(), cols:[colP, { c:'PV', h:I('PV (HART), kPa','PV (HART), кПа'), src:'hpv', tol:.06 }, { c:'AO', h:I('AO (HART), mA','AO (HART), мА'), src:'hao', tol:.006 }, colE, colM, colEr],
+      exp:(r, c, L) => { const F = L.flags.f, P = ptK(r.pc), pv = smPV(F, P), ao = smAO(F, pv), M = smI(F, ao);
+        return c === 'P' ? P : c === 'PV' ? pv : c === 'AO' ? ao : c === 'E' ? ideal(r.pc) : c === 'M' ? M : errPc(userOr(L, 'af', r, 'M', M), r.pc); } },
+    { id:'al', h:I('AS LEFT · 5 points','КАК ОСТАВЛЕНО · 5 точек'), rows:rowsUP(), cols:[colP, colM, colEa],
+      exp:(r, c, L) => { const s = D('tx').s, P = ptK(r.pc); return c === 'P' ? P : smI(s, smAO(s, smPV(s, P))); } } ],
+  qs:[{ key:'v', q:I('Where is the error?','Где ошибка?'), o:[I('Nowhere — within tolerance','Нигде — в допуске'), I('Sensor (ADC) → sensor trim','Сенсор (АЦП) → подстройка сенсора'), I('Output (DAC) → output trim','Выход (ЦАП) → подстройка выхода'), I('Wrong LRV/URV → re-range','Неверные LRV/URV → перенастроить диапазон')], a:L => ({ ok:0, sensor:1, output:2 })[L.flags.f.type] }] },
+];
+
+/* =========================================================================
+   SHEET — guide, steps, standards cabinet, records, log
+   ========================================================================= */
+function tableOK(L, id){ const T = (LABS.find(l => l.id === G.cur).tables || []).find(x => x.id === id); if (!T) return true;
+  return T.rows.every(r => T.cols.every(c => c.auto || near(num(L.cells[id + '.' + r.k + '.' + c.c]), T.exp(r, c.c, L), c.tol))); }
+function stepsState(L, def){ for (let pass = 0; pass < 2; pass++) def.steps.forEach((s, i) => { const k = 's' + i; if (!L.flags[k] && (s.need || []).every(j => L.flags['s' + j]) && s.ok(L)) L.flags[k] = true; });
+  return def.steps.map((_, i) => !!L.flags['s' + i]); }
+function nextHint(L, def, st){ const i = st.indexOf(false); if (i < 0) return '';
+  const s = def.steps[i], miss = (s.need || []).filter(j => !st[j]); let h = s.hint ? t(s.hint(L)) : '';
+  if (miss.length) h = t(I('first finish step ', 'сначала выполните шаг ')) + miss.map(j => j + 1).join(', ') + '. ' + h;
+  return `<div class="fb info small nexthint">💡 <b>${t(I('Next step', 'Следующий шаг'))} ${i + 1}:</b> ${esc(spanTxt(h))}</div>`; }
+function stdCab(L){ return `<details class="cab"${L.std ? '' : ' open'}><summary>🗄 ${t(I('Standards cabinet','Шкаф эталонов'))}${L.std ? ' · ' + esc(t(STD[L.std].short)) : ''}</summary>
+  <p class="small muted">${t(I('Instrument under test: 0–' + kf(SPAN_KPA) + ' kPa, tolerance ±0.25 % of span = ±' + kf(TOLK) + ' kPa. TUR = tolerance / uncertainty of the standard. Today: ','Поверяемый прибор: 0–' + kf(SPAN_KPA) + ' кПа, допуск ±0,25 % диапазона = ±' + kf(TOLK) + ' кПа. TUR = допуск / погрешность эталона. Сегодня: '))}${dstr(Date.now())}</p>
+  <div class="cards">${Object.entries(STD).map(([k, s]) => `<div class="scard${L.std === k ? ' sel' : ''}"><b>${esc(t(s.n))}</b><span class="mono small">${s.rng} ${t(KPA)} · ${esc(t(s.acc))}</span>
+    <span class="mono small ${s.cert < Date.now() ? 'bad' : ''}">${t(I('certificate until ','аттестат до '))}${dstr(s.cert)}</span>
+    <button class="btn small${L.std === k ? '' : ' ghost'}" data-a="std" data-k="${k}">${L.std === k ? t(I('On the bench ✓','На столе ✓')) : t(I('Take','Взять'))}</button></div>`).join('')}</div></details>`; }
+function tableHtml(L, T){ let okc = 0, tot = 0;
+  const rows = T.rows.map(r => `<tr><td class="mono rl">${esc(r.l)}<br><span class="muted">${kf(ptK(r.pc))} ${t(KPA)}</span></td>${T.cols.map(c => { const key = T.id + '.' + r.k + '.' + c.c;
+    if (c.auto) { const m = num(L.cells[T.id + '.' + r.k + '.M']); return `<td class="mono small">${m == null ? '—' : (errPc(m, r.pc) > 0 ? '+' : '') + fmt(errPc(m, r.pc), 3)}</td>`; }
+    const v = L.cells[key]; tot++; let cls = ''; if (v != null && v !== '') { const g = near(num(v), T.exp(r, c.c, L), c.tol); if (g) okc++; cls = g ? 'ok' : 'bad'; }
+    return `<td><input class="cell ${cls}${L.act === key ? ' act' : ''}${c.src ? ' src' : ''}" data-cell="${key}" value="${esc(v || '')}" inputmode="decimal"></td>`; }).join('')}</tr>`).join('');
+  return `<div class="tw"><div class="row" style="justify-content:space-between"><b class="small">${esc(t(T.h))}</b><span class="small muted mono">✓ ${okc}/${tot}</span></div>
+    <div style="overflow-x:auto"><table class="t"><thead><tr><th>${t(I('Point','Точка'))}</th>${T.cols.map(c => `<th>${esc(t(c.h))}${c.src ? ' ⇩' : ''}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div></div>`; }
+function renderSheet(){
+  const def = LDEF(), L = LAB(), st = stepsState(L, def), done = st.filter(Boolean).length, gt = G.view === 'guide';
+  let h = `<div class="eyebrow">${t(I('Lab','ЛР'))} 18.${def.n} · ${def.sec}</div><h2 class="h2">${esc(spanTxt(t(def.title)))}</h2>
+    <div class="seg2"><button data-a="view" data-k="guide" aria-pressed="${gt}">📘 ${t(I('Guide','Методичка'))}</button><button data-a="view" data-k="run" aria-pressed="${!gt}">🛠 ${t(I('Do it','Выполнение'))} · ${done}/${st.length}</button></div>`;
+  if (gt) { const g = def.guide;
+    h += spanTxt(`<div class="guide"><h3>${t(I('Goal','Цель'))}</h3><p>${t(g.goal)}</p><h3>${t(I('Equipment on the bench','Оборудование на столе'))}</h3>${t(g.equip)}<h3>${t(I('Short theory','Краткая теория'))}</h3>${t(g.theory)}
+      <h3>${t(I('Connection scheme','Схема подключения'))}</h3><p class="scheme mono">${t(g.scheme)}</p><h3>${t(I('Procedure','Порядок выполнения'))}</h3>${t(g.proc)}
+      <h3>${t(I('How to work at the bench','Как работать со столом'))}</h3>${t(HOW)}<h3>${t(I('Typical mistakes','Типичные ошибки'))}</h3>${t(g.errors)}<h3>${t(I('Questions for the defence','Контрольные вопросы для защиты'))}</h3>${t(g.ctrl)}</div>`) + `
+      <button class="btn wide" data-a="view" data-k="run">${t(I('Start the work','Приступить к выполнению'))} →</button>`;
+  } else {
+    h += `<ul class="steps">${def.steps.map((s, i) => `<li class="${st[i] ? 'ok' : ''}"><i>${st[i] ? '✓' : i + 1}</i><span>${esc(spanTxt(t(s.t)))}</span></li>`).join('')}</ul>` + nextHint(L, def, st) + stdCab(L);
+    (def.tables || []).forEach((T, ti) => { h += tableHtml(L, T); if (ti === 0) (def.qs || []).forEach((q, qi) => { const key = q.key || 'q' + qi, ans = L.q[key], a = q.a(L), lock = !tableOK(L, 'af'), wr = (L.qw && L.qw[key]) || [];
+      h += `<div class="fb info" style="display:grid;gap:6px"><b>${esc(t(q.q))}</b>${lock && ans == null ? `<span class="small muted">${t(I('Opens when the AS-FOUND record is complete and correct.','Откроется, когда протокол «как найдено» заполнен и верен.'))}</span>` : q.o.map((o, i) => `<button class="opt ${ans != null && i === a ? 'right' : wr.includes(i) ? 'wrong' : ''}" data-a="lq" data-k="${key}" data-i="${i}"${ans != null || wr.includes(i) ? ' disabled' : ''}>${esc(t(o))}</button>`).join('')}${wr.length && ans == null ? `<span class="small muted">${t(I('Wrong — penalty in the log. Try again.','Неверно — штраф в журнале. Попробуйте ещё раз.'))}</span>` : ''}</div>`; }); });
+    h += `<div class="row recbar"><button class="btn small" data-a="rec"${L.act ? '' : ' disabled'}>⇩ ${t(I('Record reading','Записать показание'))}</button><span class="small muted">${L.act ? t(I('selected: ','выбрано: ')) + esc(L.act.split('.').slice(1).join(' · ').replace(/^r(\d+)([ud])/, (m, a, b) => a + '% ' + (b === 'u' ? '↑' : '↓'))) : t(I('tap a cell with ⇩','нажмите ячейку с ⇩'))}</span></div>`;
+    const S = L.stats;
+    h += `<details class="cab"><summary>📝 ${t(I('Adjustment log','Журнал подстроек'))} · ${L.adj.length}</summary>${L.adj.length ? `<ol class="small mono adjlog">${L.adj.map(a => `<li>${esc(t(a.o))}</li>`).join('')}</ol>` : `<p class="small muted">—</p>`}</details>
+      <div class="fb info small"><b>${t(I('Work log','Журнал работы'))}</b>${t(I('Overshoots','Перелётов'))}: ${S.over} · ${t(I('Adjust before as-found','Подстроек до «как найдено»'))}: ${S.early} · ${t(I('Wrong standards taken','Взято негодных эталонов'))}: ${S.std} · ${t(I('Wrong diagnoses','Неверных диагнозов'))}: ${S.qwrong || 0}${def.lin ? ' · ' + t(I('Needless LIN turns','Лишних поворотов LIN')) + ': ' + S.lin + ' · ' + t(I('Needless repairs','Лишних ремонтов')) + ': ' + S.unneeded : ''}${def.smart ? ' · ' + t(I('Range "fixes"','«Лечений» диапазоном')) + ': ' + S.skew : ''} · ${t(I('Fuses','Предохранителей'))}: ${S.fuse}</div>
+      <label class="small">${t(I('Student','Студент'))}</label><input class="field-in" data-name="1" value="${esc(G.name)}" placeholder="${t(I('Name Surname, group','Имя Фамилия, группа'))}">
+      <button class="btn wide" data-a="submit"${done === st.length && G.name.trim() ? '' : ' disabled'}>${EMB ? t(I('Finish the lab → back to the plant','Завершить работу → на установку')) : t(I('Hand in the work','Сдать работу'))}</button>
+      <button class="btn ghost small" data-a="restart">↺ ${t(I('Restart this lab (new fault)','Начать заново (новая неисправность)'))}</button>`;
+  }
+  const sc = $('sheet').scrollTop; $('sheet').innerHTML = h; $('sheet').scrollTop = sc;
+}
+function renderTop(){ const hb = $('handbar'); if (hb) hb.innerHTML = handbarHtml();
+  if (EMB) { $('ttl').textContent = t(I('Lab work','Лабораторная работа')) + ' · ' + t(LDEF().title); $('langB').hidden = true; $('tabs').innerHTML = ''; $('tabs').hidden = true; return; }
+  $('ttl').textContent = t(I('Cal Lab — virtual calibration bench','Cal Lab — виртуальный поверочный стенд'));
+  $('langB').textContent = G.lang === 'ru' ? 'EN' : 'RU';
+  $('tabs').innerHTML = LABS.map(l => { const L = G.labs[LK(l.id)], n = L ? l.steps.filter((_, i) => L.flags['s' + i]).length : 0;
+    return `<button data-a="lab" data-k="${l.id}" aria-pressed="${G.cur === l.id}">${t(I('Lab','ЛР'))} 18.${l.n}${n === l.steps.length ? ' ✓' : ''}</button>`; }).join('') + `<button data-a="results">${t(I('Results','Результаты'))} 🔒</button>`;
+}
+function newLab(def){ UNDO.length = 0; const L = G.labs[LK(def.id)] = freshLab(def); Object.assign(L, { P:0, trk:{ max:0, min:0 }, adj:[], std:null }); Object.assign(L.stats, { over:0, early:0, std:0, lin:0, skew:0, needless:0 }); if (def.init) def.init(L);
+  if (EMB && EMB.fault) { const s = L.dev.tx.s; Object.assign(s, def.smart ? { sg:0, so:0, dg:0, dof:0 } : { z0:0, k0:0, l0:0, h0:0 }, EMB.fault.s || {}); L.flags.f = def.smart ? { type:EMB.fault.type, sg:s.sg, so:s.so, ta:1, tb:0, dg:s.dg, dof:s.dof, oa:1, ob:0, lrv:0, urv:SPAN_KPA } : Object.assign(snapAn(s), { type:EMB.fault.type }); if (L.dev.tx.type === 'pta') L.flags.damp0 = s.damp; }
+  return L; }
+function renderAll(){ const def = LDEF(); if (!G.labs[LK(def.id)] || !G.labs[LK(def.id)].trk) newLab(def);
+  recompute(); renderTop(); drawDesk(); renderSheet(); renderStatus(); }
+function recordCell(){ const L = LAB(), key = L.act; if (!key) return; const [tb, rk, c] = key.split('.'), T = LDEF().tables.find(x => x.id === tb), col = T.cols.find(x => x.c === c), r = T.rows.find(x => x.k === rk);
+  let v = null;
+  if (col.src) {
+    if (STD[L.std]) { const rv = stdRead(L); if (Math.abs(rv - ptK(r.pc)) > Math.max(.3 * SK, STD[L.std].res) + 1e-6) { toast(t(I('The pressure is not on the point: the standard shows ','Давление не на точке: эталон показывает ')) + fmt(rv, PDEC + 1) + ', ' + t(I('needed ','нужно ')) + kf(ptK(r.pc)) + ' ' + t(KPA), true); return; } }
+    else if (col.src === 'ref') { toast(t(I('No standard on the bench — take one from the cabinet.','Эталона на столе нет — возьмите в шкафу эталонов.')), true); return; }
+    if (r.pc > 0 && L.trk.dir && L.trk.dir !== r.dir || r.dir === 'd' && !L.trk.dir) { L.stats.over++; toast(t(r.dir === 'u' ? I('Overshoot! You went above this point. Release below it and approach again FROM BELOW.','Перелёт! Вы поднимались выше этой точки. Стравите ниже и подойдите снова СНИЗУ.') : I('Overshoot! You went below this point. Pump above it and approach again FROM ABOVE.','Перелёт! Вы опускались ниже этой точки. Поднимите выше и подойдите снова СВЕРХУ.')), true); return; }
+  }
+  if (col.src === 'ref') v = stdRead(L);
+  else if (col.src === 'dmm') { v = meterValue(); if (v == null) { toast(t(I('The multimeter is off','Мультиметр выключен')), true); return; } }
+  else if (col.src === 'hpv' || col.src === 'hao') { if (!hartOK()) { toast(t(I('HART communicator not online','HART-коммуникатор не на связи')), true); return; } const s = D('tx').s; v = col.src === 'hpv' ? +pvShown(s).toFixed(2) : +smAOnow(s).toFixed(3); }
+  else { toast(t(I('This column is calculated — type the value yourself.','Этот столбец расчётный — введите значение сами.'))); return; }
+  L.cells[key] = String(v).replace('.', G.lang === 'ru' ? ',' : '.');
+  const ks = T.cols.filter(x => x.src && !x.auto).map(x => x.c), nx = ks.find(x => !L.cells[tb + '.' + rk + '.' + x]);
+  if (nx) L.act = tb + '.' + rk + '.' + nx; save(); renderSheet(); }
+const ACT = {
+  mclose: () => closeMenu(),
+  mi: d => { const it = MENU[+d.i]; closeMenu(); if (it && !it.dis) it.f(); },
+  askok: () => { const i = $('askIn'), v = num(i && i.value); if (v == null) { toast(t(I('Enter a number','Введите число')), true); return; } const a = ASK; ASK = null; closeMenu(); if (a) a.cb(v); recompute(); drawDesk(); renderSheet(); renderStatus(); },
+  askno: () => { const a = ASK; ASK = null; closeMenu(); if (a && a.onCancel) a.onCancel(); recompute(); drawDesk(); renderSheet(); renderStatus(); },
+  cancel: () => { pend = null; renderStatus(); },
+  lab: d => { UNDO.length = 0; G.cur = d.k; G.view = 'guide'; pend = null; closeMenu(); save(); renderAll(); window.scrollTo(0, 0); },
+  view: d => { G.view = d.k; save(); renderSheet(); },
+  lang: () => { G.lang = G.lang === 'ru' ? 'en' : 'ru'; document.documentElement.lang = G.lang; save(); renderAll(); },
+  std: d => { const L = LAB(); if (L.std === d.k) return; L.std = d.k; if (!stdOK(d.k)) L.stats.std++; logAdj(I('standard taken: ' + STD[d.k].short.en, 'взят эталон: ' + STD[d.k].short.ru)); save(); drawDesk(); renderSheet(); },
+  rec: () => recordCell(),
+  lq: d => { const L = LAB(), def = LDEF(); if (L.q[d.k] != null) return; const q = (def.qs || []).find((x, i) => (x.key || 'q' + i) === d.k), i = +d.i;
+    if (q && i !== q.a(L)) { L.qw = L.qw || {}; (L.qw[d.k] = L.qw[d.k] || []).push(i); L.stats.qwrong = (L.stats.qwrong || 0) + 1; toast(t(I('Wrong diagnosis — penalty. Look at the record again.','Неверный диагноз — штраф. Посмотрите на протокол ещё раз.')), true); }
+    else L.q[d.k] = i; save(); renderSheet(); renderTop(); },
+  undo: () => undoLast(),
+  handhome: () => handHome(),
+  restart: () => { if (!confirm(t(I('Start this lab again with a new fault? Your records will be cleared.','Начать работу заново с новой неисправностью? Записи будут удалены.')))) return; newLab(LDEF()); save(); renderAll(); },
+  submit: () => { const def = LDEF(), L = LAB(), S = L.stats, qok = (def.qs || []).filter((q, i) => L.q[q.key || 'q' + i] === q.a(L)).length + '/' + (def.qs || []).length;
+    const pen = S.over + S.early * 2 + S.std * 2 + S.lin + S.unneeded * 3 + (S.needless || 0) * 3 + S.skew * 3 + S.fuse + (S.qwrong || 0) * 2;
+    G.results.push({ name:G.name, lab:def.id, title:t(def.title), fault:L.flags.f.type, q:qok, over:S.over, early:S.early, std:S.std, lin:S.lin, unneeded:S.unneeded, needless:S.needless || 0, skew:S.skew, fuse:S.fuse, pen, adj:L.adj.length, at:new Date().toISOString() }); save(); toast(t(I('Work handed in ✓','Работа сдана ✓')));
+    if (EMB && window.parent !== window) window.parent.postMessage({ type:'labdone', key:EMB.key, lab:def.id, steps:def.steps.length, q:qok, pen, stats:S, fault:L.flags.f.type, af:+afMaxErr(L).toFixed(3), al:+alMaxErr(L).toFixed(3), std:L.std, adj:L.adj.length }, '*'); },
+  results: () => { const pw = prompt(t(I('Instructor password','Пароль преподавателя'))); if (pw !== RESULTS_PASSWORD) { if (pw != null) toast(t(I('Wrong password','Неверный пароль')), true); return; }
+    $('sheet').innerHTML = `<div class="eyebrow">${t(I('Results on this device','Результаты на этом устройстве'))}</div><div style="overflow-x:auto"><table class="t"><thead><tr><th>${t(I('Name','Имя'))}</th><th>${t(I('Lab','ЛР'))}</th><th>${t(I('Fault','Неиспр.'))}</th><th>${t(I('Q','Вопр.'))}</th><th>${t(I('Penalty','Штраф'))}</th><th>${t(I('When','Когда'))}</th></tr></thead><tbody>${G.results.slice().reverse().map(r => `<tr><td>${esc(r.name)}</td><td class="mono">${r.lab}</td><td class="mono small">${esc(r.fault)}</td><td class="mono">${r.q}</td><td class="mono">${r.pen}</td><td class="mono small">${esc(r.at.slice(5, 16).replace('T', ' '))}</td></tr>`).join('') || `<tr><td colspan="6" class="muted">—</td></tr>`}</tbody></table></div>
+      <p class="small muted">${t(I('Penalty = overshoots + 2×early adjustments + 2×wrong standards + needless LIN + 3×needless repairs + 3×adjusting a passing instrument + 3×range "fixes" + fuses + 2×wrong diagnoses.','Штраф = перелёты + 2×подстройки до «как найдено» + 2×негодные эталоны + лишние LIN + 3×лишние ремонты + 3×подстройка годного прибора + 3×«лечения» диапазоном + предохранители + 2×неверные диагнозы.'))}</p><button class="btn small" data-a="csv">CSV</button> <button class="btn ghost small" data-a="view" data-k="run">←</button>`; },
+  csv: () => { const h = ['name','lab','title','fault','q','pen','over','early','std','lin','unneeded','needless','skew','fuse','adj','at'], q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [h.join(','), ...G.results.map(r => h.map(k => q(r[k] == null ? '' : r[k])).join(','))].join('\n')], { type:'text/csv' })); a.download = 'cal-lab-18-results.csv'; a.click(); },
+};
+document.addEventListener('click', e => {
+  const a = e.target.closest('[data-a]'); if (a && ACT[a.dataset.a]) { ACT[a.dataset.a](a.dataset); return; }
+  if (busy) return;
+  const tm = e.target.closest('[data-term]'); if (tm) { termMenu(tm.dataset.term); return; }
+  const w = e.target.closest('[data-wire]'); if (w) { wireMenu(+w.dataset.wire); return; }
+  const dv = e.target.closest('[data-dev]'); if (dv) { devMenu(dv.dataset.dev, dv.dataset.sub); return; }
+  const c = e.target.closest('[data-cell]'); if (c) { const L = LAB(); L.act = c.dataset.cell; document.querySelectorAll('.cell').forEach(x => x.classList.toggle('act', x === c)); const b = document.querySelector('[data-a="rec"]'); if (b) b.disabled = false; }
+});
+document.addEventListener('change', e => { const L = LAB(), ds = e.target.dataset || {};
+  if (ds.cell) { L.cells[ds.cell] = e.target.value; save(); renderSheet(); renderTop(); } });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.name) { G.name = e.target.value; save(); const b = document.querySelector('[data-a="submit"]'); if (b) { const def = LDEF(); b.disabled = !(G.name.trim() && def.steps.every((_, i) => LAB().flags['s' + i])); } } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { if (ASK) ACT.askno(); else closeMenu(); pend = null; renderStatus(); } if (e.key === 'Enter' && e.target && e.target.id === 'askIn') ACT.askok(); });
+document.documentElement.lang = G.lang;
+renderAll();
+let lastT = performance.now();
+setInterval(() => { const n = performance.now(), dt = (n - lastT) / 1000; lastT = n; const ch = settle(dt), L = LAB(), w = STD[L.std] && STD[L.std].wander;
+  if (ch) SOL = solve(); if (ch || w || (D('hart') && D('hart').s.con)) drawDesk(); renderStatus(); }, 200);
+setInterval(() => { const ae = document.activeElement; if (!busy && !ASK && !DRAG && !(ae && ae.tagName === 'INPUT')) { recompute(); renderSheet(); renderTop(); } }, 2500);
+
+</script>
+</body>
+</html>
