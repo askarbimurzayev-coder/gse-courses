@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Марс · Сол 1 — вступление</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#f3e6dc;font-family:system-ui,"Segoe UI",sans-serif}
+canvas{display:block;width:100%;height:100%}
+.ov{position:fixed;inset:0;pointer-events:none}
+#fade{background:#000;opacity:1;transition:opacity .9s}
+#titles{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:0 8vw;text-align:center}
+#titles p{margin:0;font:300 clamp(18px,2.6vw,34px)/1.35 Georgia,"Times New Roman",serif;letter-spacing:.02em;opacity:0;transform:translateY(8px);transition:opacity 1.6s,transform 1.6s}
+#titles p.on{opacity:1;transform:none}
+#titles p.big{font:600 clamp(26px,4vw,52px)/1.2 system-ui,sans-serif;letter-spacing:.18em;color:#ffb070}
+#cap{top:auto;bottom:7vh;text-align:center;font:500 clamp(15px,1.8vw,22px)/1.4 ui-monospace,Consolas,monospace;letter-spacing:.06em;color:#ffe2c8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .8s}
+#cap small{display:block;font-size:.72em;color:#d9a77f;letter-spacing:.2em}
+.door{position:fixed;top:0;bottom:0;width:50.5%;background:linear-gradient(90deg,#0b0b0d,#1d1f24 60%,#0b0b0d);transition:transform 2.4s cubic-bezier(.6,0,.3,1)}
+#dl{left:0}#dr{right:0}
+#dl.open{transform:translateX(-100%)}#dr.open{transform:translateX(100%)}
+#helmet{opacity:0;transition:opacity 1.5s;background:radial-gradient(ellipse 72% 78% at 50% 50%,transparent 62%,rgba(10,6,4,.55) 78%,rgba(0,0,0,.95) 96%)}
+#helmet .hc{position:absolute;font:600 clamp(11px,1.15vw,15px)/1.5 ui-monospace,Consolas,monospace;color:#8ff0c8;text-shadow:0 0 6px rgba(80,255,190,.6)}
+#hl{left:9%;top:16%}#hr{right:9%;top:16%;text-align:right}
+#hmsg{left:50%;top:31%;transform:translateX(-50%);width:min(70vw,720px);text-align:center;color:#ffe9b0!important;text-shadow:0 0 8px rgba(255,200,80,.6)!important}
+#hobj{left:50%;bottom:20%;transform:translateX(-50%);font-size:clamp(16px,2vw,26px)!important;color:#ffb070!important;text-shadow:0 0 10px rgba(255,140,60,.8)!important;opacity:0;transition:opacity 1s}
+#start,#end{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(circle at 50% 60%,#2a130a,#000 70%);text-align:center}
+#start h1,#end h1{margin:0;font:600 clamp(28px,5vw,64px)/1.1 system-ui,sans-serif;letter-spacing:.2em;color:#ffb070}
+#start p,#end p{margin:0;color:#c9a58c;max-width:640px;padding:0 20px}
+button.big{font:600 18px system-ui;padding:14px 28px;border-radius:30px;border:2px solid #ffb070;background:rgba(180,83,42,.35);color:#fff;cursor:pointer;margin:4px}
+#skip{position:fixed;right:16px;bottom:14px;font:13px system-ui;padding:7px 14px;border-radius:16px;border:1px solid rgba(255,190,140,.4);background:rgba(0,0,0,.45);color:#f3e6dc;cursor:pointer;display:none}
+#end{display:none}
+#start{background:linear-gradient(rgba(0,0,0,.55),rgba(0,0,0,.8)),url(https://askarbimurzayev-coder.github.io/mars-media/assets/ship.jpg) center/cover,radial-gradient(circle at 50% 60%,#2a130a,#000 70%)}
+#end{background:linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.75)),url(https://askarbimurzayev-coder.github.io/mars-media/assets/station.jpg) center/cover,#000}
+.emb{width:clamp(110px,16vw,190px);height:auto;clip-path:circle(46%);display:block}
+#tbg,#vid{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;display:none;pointer-events:none}
+#tbg{opacity:.32;filter:saturate(.8)}
+#titles .embw{opacity:0;transition:opacity 2s}#titles .embw.on{opacity:1}
+</style></head><body>
+<canvas id="c"></canvas>
+<audio id="mus" src="https://askarbimurzayev-coder.github.io/mars-media/assets/music.mp3" preload="auto"></audio>
+<video id="tbg" muted playsinline loop preload="auto"></video>
+<video id="vid" muted playsinline preload="auto" poster="https://askarbimurzayev-coder.github.io/mars-media/assets/landed.jpg"></video>
+<div id="titles" class="ov"></div>
+<div id="dl" class="door" style="display:none"></div><div id="dr" class="door" style="display:none"></div>
+<div id="helmet" class="ov"><div id="hl" class="hc"></div><div id="hr" class="hc"></div><div id="hmsg" class="hc"></div><div id="hobj" class="hc"></div></div>
+<div id="cap" class="ov"></div>
+<div id="fade" class="ov"></div>
+<button id="skip">Пропустить сцену ▶▶</button>
+<div id="start"><img class="emb" src="https://askarbimurzayev-coder.github.io/mars-media/assets/emblem.jpg" alt="" onerror="this.remove()"><h1>СОЛ 1</h1><p>Вступление к курсу. Лучше смотреть со звуком и на весь экран.</p>
+  <button class="big" id="go">▶ Начать</button><p style="font-size:13px">Пробел — следующая сцена · Esc — пропустить всё</p><p style="font-size:13px"><a href="mars_game.html" style="color:#ffb070">Уже смотрел — сразу в игру →</a></p></div>
+<div id="end"><h1>ЗАДАЧА: НАЙДИ ВОДУ</h1><p style="color:#f3e6dc;font-size:18px">Сол 70. Такой может стать твоя станция — если ты справишься.</p><p>Здесь начинается первая миссия курса.</p>
+  <div><button class="big" id="brfBtn" style="display:none">🎧 Брифинг миссии</button><button class="big" id="again">↻ Смотреть снова</button><button class="big" id="toGame" onclick="location.href='mars_game.html'" style="background:#b4532a;color:#fff">▶ Начать миссию</button></div>
+  <div id="brfBox" style="display:none;width:min(560px,90vw)"><audio id="brf" controls preload="none" style="width:100%"></audio>
+  <p style="font-size:13px">Брифинг ЦУПа для новой смены колонистов. Во время прослушивания музыка приглушена.</p></div></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const cv=$('c'),gl=cv.getContext('webgl',{antialias:true})||cv.getContext('experimental-webgl');
+if(!gl){document.body.innerHTML='<p style="padding:40px">WebGL не поддерживается на этом компьютере.</p>';throw 0;}
+
+// ───────── математика ─────────
+function persp(f,a,n,fa){const t=1/Math.tan(f/2);return [t/a,0,0,0,0,t,0,0,0,0,(fa+n)/(n-fa),-1,0,0,2*fa*n/(n-fa),0];}
+function mul(a,b){const o=new Array(16);for(let i=0;i<4;i++)for(let j=0;j<4;j++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+j]*b[i*4+k];o[i*4+j]=s;}return o;}
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],norm=a=>{const l=Math.hypot(...a)||1;return a.map(x=>x/l);};
+function lookAt(e,t,up){const f=norm(sub(t,e)),s=norm(cross(f,up||[0,1,0])),u=cross(s,f);
+  return [s[0],u[0],-f[0],0,s[1],u[1],-f[1],0,s[2],u[2],-f[2],0,-(s[0]*e[0]+s[1]*e[1]+s[2]*e[2]),-(u[0]*e[0]+u[1]*e[1]+u[2]*e[2]),f[0]*e[0]+f[1]*e[1]+f[2]*e[2],1];}
+function model(p,rx,ry,s){s=s||1;const cx=Math.cos(rx||0),sx=Math.sin(rx||0),cy=Math.cos(ry||0),sy=Math.sin(ry||0);
+  // M = T * Ry * Rx * S (по столбцам)
+  return [cy*s,0,-sy*s,0, sy*sx*s,cx*s,cy*sx*s,0, sy*cx*s,-sx*s,cy*cx*s,0, p[0],p[1],p[2],1];}
+const I4=model([0,0,0]);
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t),lerp=(a,b,t)=>a+(b-a)*t,lerp3=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)];
+
+// ───────── WebGL ─────────
+function buf(a,t,dyn){const b=gl.createBuffer();gl.bindBuffer(t||gl.ARRAY_BUFFER,b);gl.bufferData(t||gl.ARRAY_BUFFER,a,dyn?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);return b;}
+function prog(vs,fs){const p=gl.createProgram();for(const [t,s] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
+  if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh);}gl.linkProgram(p);
+  const o={p};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_ATTRIBUTES);i<n;i++){const a=gl.getActiveAttrib(p,i);o[a.name]=gl.getAttribLocation(p,a.name);}
+  for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const u=gl.getActiveUniform(p,i);o[u.name]=gl.getUniformLocation(p,u.name);}return o;}
+const PREC='#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n';
+const NOISE=`float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+vec2(1.,1.)),f.x),f.y);}`;
+const VS=`attribute vec3 aPos;attribute vec3 aNor;attribute vec3 aCol;uniform mat4 uVP;uniform mat4 uM;varying vec3 vPos;varying vec3 vNor;varying vec3 vCol;varying vec3 vON;varying vec3 vSN;
+void main(){vec4 w=uM*vec4(aPos,1.);vPos=w.xyz;vNor=mat3(uM)*aNor;vON=aPos;vSN=mat3(uM)*aPos;vCol=aCol;gl_Position=uVP*w;}`;
+const PL=prog(VS,PREC+NOISE+`uniform vec3 uSun;uniform vec3 uCam;uniform vec3 uFog;uniform float uFogD;uniform float uTer;uniform float uAmb;uniform float uEmis;uniform vec3 uEmisCol;
+varying vec3 vPos;varying vec3 vNor;varying vec3 vCol;varying vec3 vON;varying vec3 vSN;
+void main(){vec3 n=normalize(vNor);vec3 c=vCol;
+ if(uTer>.5){float sl=1.-n.y;c=mix(vec3(.60,.31,.17),vec3(.80,.53,.34),smoothstep(-15.,45.,vPos.y)*.65);c=mix(c,vec3(.30,.16,.10),smoothstep(.22,.6,sl));
+  float d=vn(vPos.xz*.33)*.55+vn(vPos.xz*1.9)*.3+vn(vPos.xz*7.)*.15;c*=.80+.4*d;}
+ float dif=uTer>.5?max(dot(n,uSun),0.):abs(dot(n,uSun))*.85+.08;
+ vec3 col=c*(vec3(1.,.9,.8)*dif*1.1+vec3(.55,.42,.35)*uAmb);
+ col=mix(col,uEmisCol,uEmis);
+ float f=1.-exp(-length(vPos-uCam)*uFogD);gl_FragColor=vec4(mix(col,uFog,f),1.);}`);
+const PM=prog(VS,PREC+NOISE+`uniform vec3 uSun;uniform vec3 uCam;varying vec3 vPos;varying vec3 vNor;varying vec3 vCol;varying vec3 vON;varying vec3 vSN;
+void main(){vec3 n=normalize(vSN),o=normalize(vON);float lat=asin(clamp(o.y,-1.,1.)),lon=atan(o.z,o.x);vec2 p=vec2(lon*5.,lat*5.);
+ float d=vn(p*1.3)*.5+vn(p*3.1)*.28+vn(p*8.)*.14+vn(p*19.)*.08;
+ vec3 c=mix(vec3(.42,.20,.11),vec3(.82,.46,.26),smoothstep(.3,.75,d));c=mix(c,vec3(.28,.15,.10),smoothstep(.62,.8,vn(p*.7+3.))*.6);
+ c=mix(c,vec3(.93,.90,.88),smoothstep(.86,.93,abs(o.y)+d*.05));
+ vec3 V=normalize(uCam-vPos);float L=dot(n,uSun);float lit=smoothstep(-.12,.25,L);
+ float rim=pow(1.-max(dot(n,V),0.),3.);vec3 col=c*lit*1.15+vec3(.02,.01,.01)+vec3(1.,.55,.32)*rim*.9*smoothstep(-.3,.3,L);
+ gl_FragColor=vec4(col,1.);}`);
+const PS=prog(`attribute vec2 aP;varying vec2 v;void main(){v=aP;gl_Position=vec4(aP,.999,1.);}`,
+PREC+`uniform float uHor;uniform vec3 uFog;varying vec2 v;void main(){float t=v.y-uHor;vec3 c=mix(uFog,vec3(.50,.36,.27),smoothstep(0.,1.1,t));if(t<0.)c=uFog;gl_FragColor=vec4(c,1.);}`);
+const PP=prog(`attribute vec4 aP;uniform mat4 uVP;uniform float uSize;varying float vA;void main(){vec4 q=uVP*vec4(aP.xyz,1.);gl_Position=q;gl_PointSize=clamp(uSize*300./q.w,1.,64.);vA=aP.w;}`,
+PREC+`uniform vec3 uCol;varying float vA;void main(){vec2 d=gl_PointCoord-.5;float a=smoothstep(.5,.0,length(d))*vA;gl_FragColor=vec4(uCol*a,a);}`);
+const skyB=buf(new Float32Array([-1,-1,3,-1,-1,3]));
+
+// ───────── меши ─────────
+function Mesh(){this.P=[];this.N=[];this.C=[];}
+Mesh.prototype.tri=function(a,b,c,col){let n=cross(sub(b,a),sub(c,a));n=norm(n);for(const p of [a,b,c]){this.P.push(...p);this.N.push(...n);this.C.push(...col);}};
+Mesh.prototype.quad=function(a,b,c,d,col){this.tri(a,b,c,col);this.tri(a,c,d,col);};
+Mesh.prototype.box=function(cx,cy,cz,sx,sy,sz,col){const x0=cx-sx/2,x1=cx+sx/2,y0=cy-sy/2,y1=cy+sy/2,z0=cz-sz/2,z1=cz+sz/2;
+  this.quad([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],col);this.quad([x0,y0,z1],[x0,y0,z0],[x1,y0,z0],[x1,y0,z1],col);
+  this.quad([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],col);this.quad([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],col);
+  this.quad([x1,y0,z1],[x1,y0,z0],[x1,y1,z0],[x1,y1,z1],col);this.quad([x0,y0,z0],[x0,y0,z1],[x0,y1,z1],[x0,y1,z0],col);};
+// усечённый конус вдоль оси p→q (r1 у p, r2 у q)
+Mesh.prototype.cone=function(p,q,r1,r2,seg,col,caps){const d=norm(sub(q,p));let a=Math.abs(d[1])<.9?[0,1,0]:[1,0,0];const u=norm(cross(d,a)),w=cross(d,u);
+  const R=(c,r,t)=>[c[0]+(u[0]*Math.cos(t)+w[0]*Math.sin(t))*r,c[1]+(u[1]*Math.cos(t)+w[1]*Math.sin(t))*r,c[2]+(u[2]*Math.cos(t)+w[2]*Math.sin(t))*r];
+  for(let i=0;i<seg;i++){const t0=i/seg*6.2832,t1=(i+1)/seg*6.2832;this.quad(R(p,r1,t0),R(p,r1,t1),R(q,r2,t1),R(q,r2,t0),col);
+    if(caps){if(r2>0)this.tri(q,R(q,r2,t0),R(q,r2,t1),col);if(r1>0)this.tri(p,R(p,r1,t1),R(p,r1,t0),col);}}};
+Mesh.prototype.sphere=function(c,r,st,sl,col,half){for(let i=0;i<st;i++)for(let j=0;j<sl;j++){
+  const A=half?Math.PI/2:Math.PI,a0=(half?0:-Math.PI/2)+i/st*A,a1=(half?0:-Math.PI/2)+(i+1)/st*A,b0=j/sl*6.2832,b1=(j+1)/sl*6.2832;
+  const P=(a,b)=>[c[0]+r*Math.cos(a)*Math.cos(b),c[1]+r*Math.sin(a),c[2]+r*Math.cos(a)*Math.sin(b)];this.quad(P(a0,b0),P(a1,b0),P(a1,b1),P(a0,b1),col);}};
+Mesh.prototype.up=function(){this.pb=buf(new Float32Array(this.P));this.nb=buf(new Float32Array(this.N));this.cb=buf(new Float32Array(this.C));this.cnt=this.P.length/3;return this;};
+const WHITE=[.88,.88,.86],GREY=[.5,.52,.55],DARK=[.2,.21,.24],GOLD=[.85,.66,.3],BLUE=[.16,.3,.62],ORANGE=[.95,.5,.15];
+// корабль «Жер-1»: длинная ось X
+const SHIP=new Mesh();
+SHIP.cone([-14,0,0],[10,0,0],1.6,1.6,14,WHITE,true);SHIP.cone([10,0,0],[13,0,0],1.6,.8,14,GREY,true);
+SHIP.cone([-14,0,0],[-17,0,0],1.2,2.2,14,DARK,true);                                   // двигатель
+for(let k=0;k<12;k++){const a=k/12*6.2832,b=(k+1)/12*6.2832,R=6;SHIP.cone([2,Math.cos(a)*R,Math.sin(a)*R],[2,Math.cos(b)*R,Math.sin(b)*R],.7,.7,8,GREY);} // кольцо
+for(let k=0;k<4;k++){const a=k*Math.PI/2;SHIP.cone([2,0,0],[2,Math.cos(a)*6,Math.sin(a)*6],.25,.25,6,DARK);}
+for(const s of [1,-1]){SHIP.box(-6,s*6,0,10,.12,3.6,BLUE);SHIP.box(-6,s*2.5,0,.4,5,.4,DARK);} // солнечные панели
+SHIP.box(6,0,0,3.6,3.6,3.6,GOLD);SHIP.up();
+// посадочный модуль: ось Y, теплозащитный экран внизу
+const LANDER=new Mesh();
+LANDER.cone([0,0,0],[0,-.7,0],2.3,1.2,20,[.45,.32,.22],true);   // экран
+LANDER.cone([0,0,0],[0,2.6,0],2.1,1.4,20,WHITE,true);LANDER.cone([0,2.6,0],[0,3.3,0],1.4,.7,20,GREY,true);
+LANDER.box(0,1.3,2.05,1.1,1.5,.25,DARK);                        // люк
+for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])LANDER.cone([a*1.4,.6,b*1.4],[a*2.6,-1.6,b*2.6],.12,.12,6,DARK);
+LANDER.up();
+const FLAME=new Mesh();FLAME.cone([0,0,0],[0,-1,0],.55,0,12,[1,1,1],true);FLAME.up();
+const CHUTE=new Mesh();CHUTE.sphere([0,0,0],1,6,16,[.95,.45,.2],true);
+for(let k=0;k<8;k++){const a=k/8*6.2832;CHUTE.cone([Math.cos(a)*.98,0,Math.sin(a)*.98],[0,-1.9,0],.006,.006,3,[.9,.9,.9]);}CHUTE.up();
+const MARS=new Mesh();MARS.sphere([0,0,0],60,64,96,[1,1,1]);MARS.up();
+
+// ───────── рельеф места посадки (голая равнина) ─────────
+function hash(i,j){let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return (n>>>0)/4294967295;}
+function vnj(x,z){const i=Math.floor(x),j=Math.floor(z);let fx=x-i,fz=z-j;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz;}
+function fbm(x,z){let s=0,a=.5,f=1/260;for(let o=0;o<6;o++){s+=a*vnj(x*f+o*17.3,z*f-o*9.1);a*=.5;f*=2.03;}return s;}
+let seed=11;const rnd=()=>(seed=(Math.imul(seed,1103515245)+12345)>>>0)/4294967296;
+const CR=[];for(let k=0;k<40;k++){const r=k<4?60+rnd()*70:6+rnd()*40;CR.push([(rnd()-.5)*1300,(rnd()-.5)*1300,r,r*(.22+rnd()*.1)]);}
+function hRaw(x,z){let h=(fbm(x,z)-.5)*85+42*Math.pow(vnj(x/650+3.1,z/650+8.7),3)-10;h+=.7*Math.sin(x*.06+z*.025+6*vnj(x/90,z/90));
+  for(const [cx,cz,r,dp] of CR){const dx=x-cx,dz=z-cz,d2=(dx*dx+dz*dz)/(r*r);if(d2>4)continue;const d=Math.sqrt(d2);if(d<1)h-=dp*(1-d2);const q=(d-1)/.25;h+=dp*.38*Math.exp(-q*q);}return h;}
+const H0=hRaw(0,0);
+function H(x,z){const h=hRaw(x,z),dd=Math.hypot(x,z);const w=1-Math.min(1,Math.max(0,(dd-30)/30));return h+(H0-h)*w*w*(3-2*w);}
+const TER=(()=>{const V=256,S=1200,st=S/(V-1),pos=new Float32Array(V*V*3),nor=new Float32Array(V*V*3),hs=new Float32Array(V*V);
+  for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,x=-S/2+i*st,z=-S/2+j*st;hs[k]=H(x,z);pos[k*3]=x;pos[k*3+1]=hs[k];pos[k*3+2]=z;}
+  for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,hl=hs[j*V+Math.max(i-1,0)],hr=hs[j*V+Math.min(i+1,V-1)],hd=hs[Math.max(j-1,0)*V+i],hu=hs[Math.min(j+1,V-1)*V+i];
+    const n=norm([hl-hr,2*st,hd-hu]);nor[k*3]=n[0];nor[k*3+1]=n[1];nor[k*3+2]=n[2];}
+  const idx=new Uint16Array((V-1)*(V-1)*6);let p=0;for(let j=0;j<V-1;j++)for(let i=0;i<V-1;i++){const a=j*V+i,b=a+1,c=a+V,d=c+1;idx[p++]=a;idx[p++]=c;idx[p++]=b;idx[p++]=b;idx[p++]=c;idx[p++]=d;}
+  return {pb:buf(pos),nb:buf(nor),ib:buf(idx,gl.ELEMENT_ARRAY_BUFFER),cnt:idx.length};})();
+
+// ───────── звёзды и частицы ─────────
+const STARS=(()=>{const n=2500,a=new Float32Array(n*4);for(let i=0;i<n;i++){const u=Math.random()*2-1,t=Math.random()*6.2832,r=Math.sqrt(1-u*u);
+  a[i*4]=r*Math.cos(t)*800;a[i*4+1]=u*800;a[i*4+2]=r*Math.sin(t)*800;a[i*4+3]=.25+Math.random()*.75;}return {b:buf(a),n};})();
+function Parts(max){this.max=max;this.p=[];this.arr=new Float32Array(max*4);this.b=buf(this.arr,null,true);}
+Parts.prototype.emit=function(pos,vel,life,spread){if(this.p.length>=this.max)return;const s=spread||0;
+  this.p.push({x:pos[0],y:pos[1],z:pos[2],vx:vel[0]+(Math.random()-.5)*s,vy:vel[1]+(Math.random()-.5)*s,vz:vel[2]+(Math.random()-.5)*s,l:life,L:life});};
+Parts.prototype.step=function(dt,drag,g){const k=Math.exp(-(drag||0)*dt);this.p=this.p.filter(q=>(q.l-=dt)>0);
+  for(const q of this.p){q.vx*=k;q.vy=q.vy*k-(g||0)*dt;q.vz*=k;q.x+=q.vx*dt;q.y+=q.vy*dt;q.z+=q.vz*dt;}};
+Parts.prototype.draw=function(VP,col,size,additive,alpha){const n=this.p.length;if(!n)return;
+  for(let i=0;i<n;i++){const q=this.p[i];this.arr[i*4]=q.x;this.arr[i*4+1]=q.y;this.arr[i*4+2]=q.z;this.arr[i*4+3]=Math.min(1,q.l/q.L*1.5)*(alpha||1);}
+  gl.useProgram(PP.p);gl.uniformMatrix4fv(PP.uVP,false,VP);gl.uniform3fv(PP.uCol,col);gl.uniform1f(PP.uSize,size);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,additive?gl.ONE:gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);
+  gl.bindBuffer(gl.ARRAY_BUFFER,this.b);gl.bufferSubData(gl.ARRAY_BUFFER,0,this.arr.subarray(0,n*4));gl.enableVertexAttribArray(PP.aP);gl.vertexAttribPointer(PP.aP,4,gl.FLOAT,false,0,0);
+  gl.drawArrays(gl.POINTS,0,n);gl.disableVertexAttribArray(PP.aP);gl.disable(gl.BLEND);gl.depthMask(true);};
+const puffs=new Parts(400),plasma=new Parts(1500),dust=new Parts(2500),fire=new Parts(600);
+
+// ───────── отрисовка ─────────
+let VP,EYE,SUN=norm([.6,.35,.7]);const SUN_SPACE=norm([.95,.3,-.2]),SUN_GROUND=norm([.6,.35,.7]);
+function setCam(e,t,fov,up){EYE=e;VP=mul(persp(fov||1.0,cv.width/cv.height,.2,3000),lookAt(e,t,up));}
+function lit(m,M,o){o=o||{};gl.useProgram(PL.p);gl.uniformMatrix4fv(PL.uVP,false,VP);gl.uniformMatrix4fv(PL.uM,false,M);gl.uniform3fv(PL.uSun,SUN);gl.uniform3fv(PL.uCam,EYE);
+  gl.uniform3fv(PL.uFog,o.fog||[0,0,0]);gl.uniform1f(PL.uFogD,o.fogD||0);gl.uniform1f(PL.uTer,o.ter?1:0);gl.uniform1f(PL.uAmb,o.amb==null?.45:o.amb);
+  gl.uniform1f(PL.uEmis,o.emis||0);gl.uniform3fv(PL.uEmisCol,o.ecol||[1,.6,.2]);
+  gl.enableVertexAttribArray(PL.aPos);gl.enableVertexAttribArray(PL.aNor);
+  gl.bindBuffer(gl.ARRAY_BUFFER,m.pb);gl.vertexAttribPointer(PL.aPos,3,gl.FLOAT,false,0,0);gl.bindBuffer(gl.ARRAY_BUFFER,m.nb);gl.vertexAttribPointer(PL.aNor,3,gl.FLOAT,false,0,0);
+  if(o.ter){gl.disableVertexAttribArray(PL.aCol);gl.vertexAttrib3f(PL.aCol,1,1,1);gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.ib);gl.drawElements(gl.TRIANGLES,m.cnt,gl.UNSIGNED_SHORT,0);}
+  else{gl.enableVertexAttribArray(PL.aCol);gl.bindBuffer(gl.ARRAY_BUFFER,m.cb);gl.vertexAttribPointer(PL.aCol,3,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,m.cnt);gl.disableVertexAttribArray(PL.aCol);}
+  gl.disableVertexAttribArray(PL.aNor);gl.disableVertexAttribArray(PL.aPos);}
+function planet(M){gl.useProgram(PM.p);gl.uniformMatrix4fv(PM.uVP,false,VP);gl.uniformMatrix4fv(PM.uM,false,M);gl.uniform3fv(PM.uSun,SUN);gl.uniform3fv(PM.uCam,EYE);
+  gl.enableVertexAttribArray(PM.aPos);gl.enableVertexAttribArray(PM.aNor);gl.bindBuffer(gl.ARRAY_BUFFER,MARS.pb);gl.vertexAttribPointer(PM.aPos,3,gl.FLOAT,false,0,0);
+  gl.bindBuffer(gl.ARRAY_BUFFER,MARS.nb);gl.vertexAttribPointer(PM.aNor,3,gl.FLOAT,false,0,0);if(PM.aCol>=0){gl.disableVertexAttribArray(PM.aCol);gl.vertexAttrib3f(PM.aCol,1,1,1);}
+  gl.drawArrays(gl.TRIANGLES,0,MARS.cnt);gl.disableVertexAttribArray(PM.aNor);gl.disableVertexAttribArray(PM.aPos);}
+function stars(a){gl.useProgram(PP.p);const M=mul(VP,model(EYE));gl.uniformMatrix4fv(PP.uVP,false,M);gl.uniform3fv(PP.uCol,[a,a,a*1.05]);gl.uniform1f(PP.uSize,2.2);
+  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,STARS.b);gl.enableVertexAttribArray(PP.aP);gl.vertexAttribPointer(PP.aP,4,gl.FLOAT,false,0,0);
+  gl.drawArrays(gl.POINTS,0,STARS.n);gl.disableVertexAttribArray(PP.aP);gl.disable(gl.BLEND);gl.depthMask(true);}
+function sky(fog,pitch){gl.disable(gl.DEPTH_TEST);gl.useProgram(PS.p);gl.uniform1f(PS.uHor,Math.tan(-pitch)/Math.tan(.5));gl.uniform3fv(PS.uFog,fog);
+  gl.bindBuffer(gl.ARRAY_BUFFER,skyB);gl.enableVertexAttribArray(PS.aP);gl.vertexAttribPointer(PS.aP,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.disableVertexAttribArray(PS.aP);gl.enable(gl.DEPTH_TEST);}
+const shake=a=>[(Math.random()-.5)*a,(Math.random()-.5)*a,(Math.random()-.5)*a];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]];
+
+// ───────── звук (синтез, без файлов) ─────────
+let AC=null,rumble=null;
+function audioInit(){try{AC=new (window.AudioContext||window.webkitAudioContext)();const n=AC.sampleRate*2,b=AC.createBuffer(1,n,AC.sampleRate),d=b.getChannelData(0);let l=0;
+  for(let i=0;i<n;i++){l=(l+.02*(Math.random()*2-1))/1.02;d[i]=l*3.5;}const src=AC.createBufferSource();src.buffer=b;src.loop=true;
+  const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=300;const g=AC.createGain();g.gain.value=0;src.connect(f);f.connect(g);g.connect(AC.destination);src.start();rumble={f,g};}catch(e){AC=null;}}
+function setRumble(v,freq){if(!rumble)return;const t=AC.currentTime;rumble.g.gain.setTargetAtTime(v,t,.4);rumble.f.frequency.setTargetAtTime(freq||300,t,.4);}
+function beep(f,d,v){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.value=f;o.type='sine';g.gain.value=v||.06;o.connect(g);g.connect(AC.destination);const t=AC.currentTime;g.gain.setTargetAtTime(0,t+d*.6,d*.2);o.start(t);o.stop(t+d+.3);}
+function thump(){if(!AC)return;const o=AC.createOscillator(),g=AC.createGain();o.frequency.setValueAtTime(90,AC.currentTime);o.frequency.exponentialRampToValueAtTime(30,AC.currentTime+.6);g.gain.value=.6;g.gain.setTargetAtTime(0,AC.currentTime+.1,.2);o.connect(g);g.connect(AC.destination);o.start();o.stop(AC.currentTime+1);}
+
+// ───────── подписи и экраны ─────────
+function cap(main,small){$('cap').innerHTML=main?(small?'<small>'+small+'</small>':'')+main:'';$('cap').style.opacity=main?1:0;}
+const fadeTo=v=>{$('fade').style.opacity=v;};
+
+// ───────── сцены ─────────
+const P0=[0,6,140];               // корабль на орбите
+const SCENES=[
+ {dur:31,name:'titles',enter(){fadeTo(0);setRumble(.05,160);const lines=['2041 год. Земля отправляет на Марс первых колонистов —<br>не учёных, а инженеров.',
+   'Их задача проста и невыполнима одновременно:<br>построить станцию там, где нет ничего.','Ни воды. Ни воздуха. Ни электричества.',
+   'Есть только лёд под грунтом, метан в трещинах скал —<br>и то, что инженер умеет делать своими руками.','Связь с Землёй — 20 минут в одну сторону.<br>Помощь — через два года.','МИССИЯ «ЖЕР-1»'];
+   $('titles').innerHTML=lines.map((l,i)=>'<p'+(i===lines.length-1?' class="big"':'')+'>'+l+'</p>').join('');this.lines=[...$('titles').children];this.k=0;
+   const tb=$('tbg');tb.src='https://askarbimurzayev-coder.github.io/mars-media/assets/ship.mp4';tb.style.display='block';tb.play().catch(()=>{});
+   const ew=document.createElement('div');ew.className='embw';ew.innerHTML='<video class="emb" src="https://askarbimurzayev-coder.github.io/mars-media/assets/emblem.mp4" poster="https://askarbimurzayev-coder.github.io/mars-media/assets/emblem.jpg" muted playsinline preload="auto"></video>';
+   ew.querySelector('video').onerror=function(){this.replaceWith(Object.assign(document.createElement('img'),{className:'emb',src:'https://askarbimurzayev-coder.github.io/mars-media/assets/emblem.jpg'}));};
+   $('titles').insertBefore(ew,this.lines[this.lines.length-1]);this.emb=ew;},
+  update(t){const shown=Math.min(this.lines.length,Math.floor(t/4.3)+1);while(this.k<shown){this.lines[this.k].classList.add('on');this.k++;
+     if(this.k===this.lines.length&&this.emb){this.emb.classList.add('on');const v=this.emb.querySelector('video');if(v)v.play().catch(()=>{});beep(440,.5,.04);}}
+   $('tbg').style.opacity=t>27?Math.max(0,.32*(1-(t-27)/2)):'';
+   if(t>28.5)$('titles').style.opacity=Math.max(0,1-(t-28.5)/1.5);setCam([0,0,0],[0,0,-1],1);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stars(.45+.1*Math.sin(t*.3));},
+  exit(){$('titles').innerHTML='';$('titles').style.opacity=1;const tb=$('tbg');tb.pause();tb.style.display='none';tb.style.opacity='';}},
+ {dur:12,name:'orbit',enter(){SUN=SUN_SPACE;fadeTo(0);setRumble(.09,180);cap('Орбита Марса','СОЛ 0 · 03:12');},
+  update(t){const k=t/12,P=[P0[0]+8-6*k,P0[1],P0[2]];const e=[P[0]-38+14*k,P[1]+9-3*k,P[2]+52-14*k];setCam(e,[P[0]-4,P[1]-2,P[2]-30],.9);
+   gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stars(1);planet(model([0,0,0],.2,t*.01));
+   lit(SHIP,model(P),{amb:.18});lit(LANDER,model([P[0]+6,P[1],P[2]-3.3],Math.PI/2,0,.9),{amb:.18});
+   if(t>9)cap('');}},
+ {dur:11,name:'undock',enter(){fadeTo(0);SUN=SUN_SPACE;cap('Отстыковка посадочного модуля','СОЛ 0 · 03:40');setRumble(.12,240);this.n=0;},
+  update(t,dt){const P=[P0[0]+2-.3*t,P0[1],P0[2]],sep=ease((t-1.5)/8)*14,L=[P[0]+6,P[1]-sep*.15,P[2]-3.3-sep];
+   if(t>1.2&&t<3.5||t>7&&t<8.2){for(let i=0;i<4;i++){puffs.emit(add(L,[(Math.random()-.5)*3,(Math.random()-.5)*3,2]),[0,0,4],1.2,3);}if((this.n++)%6===0)beep(80,.08,.04);}
+   puffs.step(dt,.8);setCam([P[0]+20,P[1]+6,P[2]+4],[L[0]-2,L[1],L[2]+4],.85);
+   gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stars(1);planet(model([0,0,0],.2,.12+t*.01));
+   lit(SHIP,model(P),{amb:.18});lit(LANDER,model(L,Math.PI/2,0,.9),{amb:.18});puffs.draw(VP,[.85,.85,.9],.6,true,.5);if(t>9)cap('');}},
+ {dur:12,name:'entry',enter(){fadeTo(0);SUN=norm([.35,.5,.8]);cap('Вход в атмосферу','ОБШИВКА 1600 °C');setRumble(.25,200);},
+  update(t,dt){const k=t/12,L=[0,lerp(6,2,k),lerp(118,64,ease(k))],heat=Math.sin(Math.min(1,k*1.3)*Math.PI);setRumble(.15+heat*.55,200+heat*500);
+   for(let i=0;i<Math.round(heat*45);i++){const a=Math.random()*6.2832,r=1.6+Math.random()*1.2;plasma.emit(add(L,[Math.cos(a)*r,Math.sin(a)*r,-1.2]),[Math.cos(a)*3,Math.sin(a)*3,20+Math.random()*16],.45,3);}
+   plasma.step(dt,.5);const sh=shake(heat*.35);setCam(add([L[0]+3,L[1]+3,L[2]+13],sh),add(L,[0,-.5,-6]),.95);
+   gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stars(1-k);planet(model([0,0,0],.2,.3+t*.01));
+   lit(LANDER,model(L,Math.PI/2,0,.9),{amb:.18,emis:heat*.45,ecol:[1,.45,.15]});plasma.draw(VP,[1,.42,.1],.55,true,.55);
+   if(t>10.5)fadeTo(1);}},
+ {dur:22,name:'landing',enter(){SUN=SUN_GROUND;fadeTo(0);cap('Парашют. Высота 2 км','РАВНИНА АЦИДАЛИЯ · СОЛ 1');setRumble(.18,350);dust.p=[];fire.p=[];this.landed=false;this.chute=null;},
+  update(t,dt){const g=H0;let y;
+   const GL=g+1.6,yy=Math.max(GL,t<9?g+260-t*20:g+80-80*ease((t-9)/8));const L=[0,yy,0];
+   if(t>=9&&!this.chute){this.chute={p:[0,yy+15,0],v:[3,8,1]};cap('Сброс парашюта. Тормозные двигатели','ВЫСОТА 80 М');beep(600,.15);}
+   const burn=t>=9&&yy>GL+.01;if(burn){setRumble(.45,700);for(let i=0;i<10;i++)fire.emit([L[0]+(Math.random()-.5)*1.5,L[1]-1.6,L[2]+(Math.random()-.5)*1.5],[0,-22,0],.35,6);
+     if(yy<g+28)for(let i=0;i<30;i++){const a=Math.random()*6.2832,r=Math.random()*6;dust.emit([Math.cos(a)*r,g+.6,Math.sin(a)*r],[Math.cos(a)*(10+Math.random()*16),2+Math.random()*7,Math.sin(a)*(10+Math.random()*16)],2.6+Math.random()*2,2);}}
+   if(!burn&&t>9&&!this.landed){this.landed=true;thump();setRumble(.08,200);cap('Посадка','СОЛ 1 · 07:58');}
+   fire.step(dt,1);dust.step(dt,1.1,-.6);
+   const sh=burn?shake(.15):[0,0,0];let e,tg;if(t<8.5){e=[L[0]+26,L[1]+8,L[2]+30];tg=[L[0],L[1]-4,L[2]];}else{e=add([38,g+3.5,48],sh);tg=[L[0],Math.max(L[1],g+3),L[2]];}setCam(e,tg,.95);
+   const fog=[.78,.58,.42];gl.clearColor(.78,.58,.42,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   const pitch=Math.atan2(tg[1]-e[1],Math.hypot(tg[0]-e[0],tg[2]-e[2]));sky(fog,pitch);
+   lit(TER,I4,{ter:1,fog,fogD:.0016,amb:.45});lit(LANDER,model(L),{fog,fogD:.0016});
+   if(t<9)lit(CHUTE,model([L[0],L[1]+15,L[2]],0,0,6.5),{fog,fogD:.0016});
+   else if(this.chute){const c=this.chute;c.v[1]-=2.5*dt;c.p=add(c.p,c.v.map(x=>x*dt));lit(CHUTE,model(c.p,.4,0,6.5),{fog,fogD:.0016});}
+   if(burn)lit(FLAME,model([L[0],L[1]-1,L[2]],0,0,1.6+Math.random()*.5),{emis:1,ecol:[1,.75,.35]});
+   fire.draw(VP,[1,.6,.25],1.1,true,.8);dust.draw(VP,[.62,.42,.30],3.2,false,.55);
+   if(t>20.5)fadeTo(1);}},
+ {dur:24,name:'helmet',enter(){SUN=SUN_GROUND;fadeTo(0);cap('');setRumble(.04,150);dust.p=[];
+   $('dl').style.display=$('dr').style.display='block';$('dl').classList.remove('open');$('dr').classList.remove('open');
+   $('hl').innerHTML='O₂ <b id="o2">100</b> %<br>ЗАПАС: 30 СОЛОВ<br>ДАВЛ. СКАФ. 29 кПа';$('hr').innerHTML='СНАРУЖИ −63 °C<br>ДАВЛЕНИЕ 0,6 кПа<br>СВЯЗЬ: ЗАДЕРЖКА 20 МИН';$('hmsg').textContent='';$('hobj').style.opacity=0;this.typed=0;this.k=0;},
+  update(t){if(t>1.2&&!this.k){this.k=1;$('dl').classList.add('open');$('dr').classList.add('open');beep(220,.4,.05);}
+   if(t>3&&this.k===1){this.k=2;$('helmet').style.opacity=1;beep(880,.12);setTimeout(()=>beep(1320,.12),160);}
+   const msg='ЦУП: Инженер, добро пожаловать на Марс. Сканер видит лёд в трёхстах метрах к северо-востоку. Без воды не будет кислорода. Первая задача — вода.';
+   if(t>9){const n=Math.min(msg.length,Math.floor((t-9)*28));if(n>this.typed){this.typed=n;$('hmsg').textContent=msg.slice(0,n);if(n%3===0)beep(1600,.02,.02);}}
+   if(t>16.5&&this.k===2){this.k=3;$('hobj').textContent='▶ ЗАДАЧА: НАЙДИ ВОДУ';$('hobj').style.opacity=1;beep(660,.2);setTimeout(()=>beep(990,.3),220);}
+   const k=ease((t-2.5)/6),g=H0,e=[lerp(0,1.2,k),g+lerp(3.2,1.75,k)+Math.sin(t*1.7)*.02*k,lerp(2.4,9,k)],dir=[.55,-.08+.05*k,1];
+   setCam(e,add(e,dir),1.05);const fog=[.78,.58,.42];gl.clearColor(.78,.58,.42,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);sky(fog,-.06);
+   lit(TER,I4,{ter:1,fog,fogD:.0016,amb:.45});
+   const o2=$('o2');if(o2)o2.textContent=(100-t*.05).toFixed(1);if(t>22.5)fadeTo(1);},
+  exit(){$('dl').style.display=$('dr').style.display='none';$('helmet').style.opacity=0;}},
+ {dur:7.5,name:'outside',enter(){const v=$('vid');v.src='https://askarbimurzayev-coder.github.io/mars-media/assets/landed.mp4';v.style.display='block';v.currentTime=0;v.play().catch(()=>{});fadeTo(0);
+   cap('Инженер миссии «Жер-1». Первый шаг','СОЛ 1 · 08:20');setRumble(.05,140);},
+  update(t){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);if(t>6.6)fadeTo(1);},
+  exit(){const v=$('vid');v.pause();v.style.display='none';cap('');}}
+];
+let si=-1,st=0,last=0,running=false;
+// музыка: Pixabay, delosound «Space Ambient Cinematic» (лицензия Pixabay, без указания автора)
+const MUSV={titles:.6,orbit:.55,undock:.45,entry:.18,landing:.22,helmet:.32,outside:.6,end:.45};let musT=0;
+setInterval(()=>{const m=$('mus');if(m.paused)return;const v=m.volume+(musT-m.volume)*.08;m.volume=Math.max(0,Math.min(1,v));},50);
+function music(on){const m=$('mus');if(on){m.currentTime=0;m.volume=0;m.play().catch(()=>{});}else{musT=0;}}
+function go(i){if(si>=0&&SCENES[si].exit)SCENES[si].exit();si=i;st=0;if(si>=SCENES.length)return finish();musT=MUSV[SCENES[si].name]??.4;SCENES[si].enter();}
+function finish(){running=false;musT=MUSV.end;cap('');setRumble(0);$('skip').style.display='none';$('end').style.display='flex';fadeTo(0);}
+function resize(){const r=Math.min(devicePixelRatio||1,1.5);cv.width=Math.round(innerWidth*r);cv.height=Math.round(innerHeight*r);gl.viewport(0,0,cv.width,cv.height);}
+addEventListener('resize',resize);resize();gl.enable(gl.DEPTH_TEST);
+function loop(now){if(!running)return;const dt=Math.min(.05,(now-last)/1000);last=now;st+=dt;const S=SCENES[si];S.update(st,dt);if(st>=S.dur)go(si+1);requestAnimationFrame(loop);}
+function start(){$('start').style.display='none';$('end').style.display='none';$('skip').style.display='block';if(!AC)audioInit();else AC.resume();music(true);
+  running=true;last=performance.now();go(0);requestAnimationFrame(loop);}
+$('go').onclick=start;$('again').onclick=()=>{brfStop();start();};
+// брифинг: ищем assets/briefing.(m4a|mp3|wav|ogg); кнопка видна, только если файл есть
+const BRF=['m4a','mp3','wav','ogg'].map(e=>'https://askarbimurzayev-coder.github.io/mars-media/assets/briefing.'+e);
+(function findBrf(k){if(k>=BRF.length)return;const a=new Audio();a.preload='metadata';
+  a.onloadedmetadata=()=>{$('brf').src=BRF[k];$('brfBtn').style.display='';};a.onerror=()=>findBrf(k+1);a.src=BRF[k];})(0);
+function brfStop(){const b=$('brf');b.pause();$('brfBox').style.display='none';}
+$('brfBtn').onclick=()=>{const box=$('brfBox'),b=$('brf');if(box.style.display==='none'){box.style.display='';b.play().catch(()=>{});}else brfStop();};
+$('brf').onplay=()=>{musT=.06;};$('brf').onpause=$('brf').onended=()=>{if(!running)musT=MUSV.end;};$('skip').onclick=()=>running&&go(si+1);
+addEventListener('keydown',e=>{if(!running)return;if(e.code==='Space'){e.preventDefault();go(si+1);}if(e.code==='Escape')go(SCENES.length);});
+// отладка: ?scene=N — начать с нужной сцены
+window.__jump=i=>{start();go(i);};
+</script></body></html>
