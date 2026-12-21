@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Зачётная ведомость — экспорт в Excel</title>
+<style>
+body{font:15px/1.45 system-ui,sans-serif;max-width:860px;margin:24px auto;padding:0 16px;background:#0F151B;color:#ECEFF1}
+h1{font-size:22px;margin:0 0 4px}p.m{color:#9AA6B1;margin:0 0 18px;font-size:14px}
+.g{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px 14px}.g .w2{grid-column:span 2}.g .w3{grid-column:1/-1}
+label{display:flex;flex-direction:column;font-size:13px;color:#9AA6B1;gap:4px}
+input,textarea{font:inherit;background:#17202A;color:#ECEFF1;border:1px solid #2C3A47;border-radius:6px;padding:7px 9px}
+textarea{min-height:220px;font-family:ui-monospace,monospace;font-size:13px}
+button{font:inherit;font-weight:600;background:#F2A33A;color:#1A1208;border:0;border-radius:6px;padding:10px 18px;cursor:pointer;margin-top:14px}
+#st{margin-left:12px;color:#9AA6B1;font-size:14px}#st.err{color:#EF6A5E}
+</style></head><body>
+<h1>Зачётная ведомость → Excel</h1>
+<p class="m">Файл .xlsx по форме колледжа: оценки (цифровая и буквенная) и итоги считаются формулами, как в бланке.</p>
+<div class="g">
+  <label>Группа<input id="group" value="АиУ 1-24"></label>
+  <label>Курс<input id="course" value="2"></label>
+  <label>Семестр<input id="semester" value="4"></label>
+  <label class="w3">Наименование дисциплины<input id="discipline" placeholder="ПМ 01-… / РО 1.6 …"></label>
+  <label class="w3">Специальность<input id="specialty" value="07140100 - Автоматизация и управление технологическими процессами"></label>
+  <label class="w2">Преподаватель<input id="teacher"></label>
+  <label>Дата зачёта<input id="date" type="date"></label>
+  <label class="w2">Заместитель директора по УР<input id="deputy"></label>
+  <label>№ ведомости<input id="number" placeholder="необязательно"></label>
+  <label class="w3">Студенты: «ФИО ⇥ процент» — по одному в строке (можно вставить два столбца из Excel). Пустой процент → «н/а».
+    <textarea id="list" placeholder="Иванов Иван Иванович	96&#10;Петров Пётр Петрович	83"></textarea></label>
+</div>
+<button id="go">Скачать .xlsx</button><span id="st"></span>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
+<script src="vedomost.js"></script>
+<script>
+const $=id=>document.getElementById(id), F=['group','course','semester','discipline','specialty','teacher','date','deputy','number'];
+try{const s=JSON.parse(localStorage.getItem('vedomost')||'{}');F.concat('list').forEach(k=>{if(s[k]!=null)$(k).value=s[k];});}catch(e){}
+function parse(t){return t.split(/\r?\n/).map(l=>l.trim()).filter(Boolean).map(l=>{
+  const m=l.match(/^(.*?)[\t;,]+\s*(\d+(?:[.,]\d+)?)?\s*%?$/)||l.match(/^(.*?)\s+(\d+(?:[.,]\d+)?)\s*%?$/);
+  if(!m)return{name:l,percent:null};return{name:m[1].replace(/^\d+[.)]?\s+/,'').trim(),percent:m[2]==null?null:+m[2].replace(',','.')};});}
+$('go').onclick=async()=>{const st=$('st');st.className='';
+  const meta={};F.forEach(k=>meta[k]=$(k).value.trim());const list=parse($('list').value);
+  try{localStorage.setItem('vedomost',JSON.stringify(Object.assign({list:$('list').value},meta)));}catch(e){}
+  if(!list.length){st.className='err';st.textContent='Список студентов пуст.';return;}
+  const bad=list.filter(s=>s.percent!=null&&(s.percent<0||s.percent>100));
+  if(bad.length){st.className='err';st.textContent='Процент вне 0–100: '+bad.map(s=>s.name).join(', ');return;}
+  try{await Vedomost.download(meta,list);st.textContent='Готово: '+list.length+' студ.';}
+  catch(e){st.className='err';st.textContent='Ошибка: '+(e.message||e);}};
+</script>
+</body></html>
