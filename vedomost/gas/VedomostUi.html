@@ -36,6 +36,7 @@ function vedForm(){
     F('vCourse','Курс',v('course',gs.course))+F('vSem','Семестр',v('semester',gs.semester))+'</div>'+
     F('vDisc','Наименование дисциплины (модуль / РО)',v('discipline'))+
     F('vSpec','Специальность ('+esc(dir||'группа')+')',own.specialty||specs[dir]||'')+F('vTeach','Преподаватель',v('teacher'))+F('vDep','Заместитель директора по УР',v('deputy'));
+  h+='<div style="margin-top:10px"><div style="font-size:13px;color:var(--muted);margin-bottom:3px">Подпись преподавателя (хранится только в этом браузере)</div><span id="vSig"></span><input type="file" id="vSigFile" accept="image/*" style="display:none" onchange="vedSigFile(this)"></div>';
   h+='<h3 style="margin:16px 0 6px">Студенты ('+d.students.length+')</h3><div class="wrap" style="max-height:45vh"><table><tr><th>№</th><th>ФИО</th><th>Процент</th><th>Оценка</th></tr>';
   d.students.forEach(function(s,i){
     h+='<tr><td>'+(i+1)+'</td><td class="name">'+esc(s.name)+'</td><td><input class="vP" data-i="'+i+'" value="'+(s.percent==null?'':s.percent)+'" oninput="vedGrade(this)" style="width:80px"></td><td id="vG'+i+'"></td></tr>';
@@ -43,6 +44,7 @@ function vedForm(){
   h+='</table></div><div style="margin-top:12px"><button onclick="vedMake()">Скачать .xlsx</button> <span id="vMsg"></span></div>';
   $('dosBox').innerHTML=h;
   document.querySelectorAll('.vP').forEach(vedGrade);
+  vedSigUi();
   // Первый раз для группы — сразу подставить первый РО из «Учёт часов»
   if(plan.length&&(!own.discipline||/\|\||Всего часов за/.test(own.discipline))){$('vPlan').value='0';vedApplyPlan(0,false)}
 }
@@ -53,6 +55,55 @@ function vedApplyPlan(i,manual){
   if(p.semester)$('vSem').value=p.semester;
   if(p.lastDate&&(manual||!vedLs('ved|'+VED.group).date))$('vDate').value=p.lastDate;
   if(p.teacher&&!$('vTeach').value.trim())$('vTeach').value=p.teacher;
+}
+// Подпись с фото: убрать фон бумаги, оставить чернила синим цветом, обрезать поля
+function vedSigClean(img){
+  var k=Math.min(1,1400/Math.max(img.naturalWidth,img.naturalHeight)),W=Math.round(img.naturalWidth*k),H=Math.round(img.naturalHeight*k);
+  var c=document.createElement('canvas');c.width=W;c.height=H;var x=c.getContext('2d');x.drawImage(img,0,0,W,H);
+  var im=x.getImageData(0,0,W,H),d=im.data,L=new Float32Array(W*H),i,j;
+  for(i=0;i<W*H;i++)L[i]=0.299*d[4*i]+0.587*d[4*i+1]+0.114*d[4*i+2];
+  // Яркость бумаги по клеткам (светлый процентиль), затем плавно между клетками
+  var S=32,gw=Math.ceil(W/S),gh=Math.ceil(H/S),bg=new Float32Array(gw*gh);
+  for(var gy=0;gy<gh;gy++)for(var gx=0;gx<gw;gx++){
+    var v=[];for(j=gy*S;j<Math.min(H,gy*S+S);j+=2)for(i=gx*S;i<Math.min(W,gx*S+S);i+=2)v.push(L[j*W+i]);
+    v.sort(function(a,b){return a-b});bg[gy*gw+gx]=v[Math.floor(v.length*0.8)]||255;
+  }
+  var B=function(px,py){var fx=Math.min(gw-1,Math.max(0,px/S-0.5)),fy=Math.min(gh-1,Math.max(0,py/S-0.5)),x0=Math.floor(fx),y0=Math.floor(fy),x1=Math.min(gw-1,x0+1),y1=Math.min(gh-1,y0+1),ax=fx-x0,ay=fy-y0;
+    return (bg[y0*gw+x0]*(1-ax)+bg[y0*gw+x1]*ax)*(1-ay)+(bg[y1*gw+x0]*(1-ax)+bg[y1*gw+x1]*ax)*ay};
+  var A=new Uint8Array(W*H),minX=W,minY=H,maxX=-1,maxY=-1;
+  for(j=0;j<H;j++)for(i=0;i<W;i++){var p=j*W+i,r=d[4*p],g=d[4*p+1],b=d[4*p+2];
+    var dark=B(i,j)-L[p],blue=b-(r+g)/2,a=Math.max((dark-22)/28,(blue-18)/22);
+    a=Math.max(0,Math.min(1,a));A[p]=Math.round(a*255);}
+  // Рамка по уверенным пикселям; одиночные точки не считаются
+  for(j=1;j<H-1;j++)for(i=1;i<W-1;i++){var q=j*W+i;if(A[q]>160&&A[q-1]>100&&A[q+1]>100&&A[q-W]+A[q+W]>100){if(i<minX)minX=i;if(i>maxX)maxX=i;if(j<minY)minY=j;if(j>maxY)maxY=j}}
+  if(maxX<0)return null;
+  var pad=8;minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(W-1,maxX+pad);maxY=Math.min(H-1,maxY+pad);
+  for(i=0;i<W*H;i++){d[4*i]=25;d[4*i+1]=35;d[4*i+2]=140;d[4*i+3]=A[i]}
+  x.putImageData(im,0,0);
+  var cw=maxX-minX+1,ch=maxY-minY+1,s=Math.min(1,180/ch),o=document.createElement('canvas');o.width=Math.round(cw*s);o.height=Math.round(ch*s);
+  o.getContext('2d').drawImage(c,minX,minY,cw,ch,0,0,o.width,o.height);
+  return {base64:o.toDataURL('image/png'),w:o.width,h:o.height};
+}
+// Подпись хранится только в этом браузере (localStorage), на сайт не отправляется
+function vedSigUi(){
+  var g=vedLs('vedSig'),el=$('vSig');if(!el)return;
+  el.innerHTML=g.base64
+    ?'<img src="'+g.base64+'" style="height:44px;vertical-align:middle;background:#fff;border:1px solid var(--line,#ccc);border-radius:4px;padding:2px"> '+
+     '<label><input type="checkbox" id="vSigOn"'+(g.off?'':' checked')+' onchange="vedSigOpt()"> вставить</label> '+
+     '<label><input type="checkbox" id="vSigRows"'+(g.rows?' checked':'')+' onchange="vedSigOpt()"> и в каждой строке</label> '+
+     '<button class="sec" onclick="$(\'vSigFile\').click()">Заменить</button> <button class="sec" onclick="vedSigDel()">Удалить</button>'
+    :'<button class="sec" onclick="$(\'vSigFile\').click()">Загрузить фото подписи</button> <span style="font-size:12px;color:var(--muted)">тёмная ручка на белом листе; фон уберётся сам</span>';
+}
+function vedSigOpt(){var g=vedLs('vedSig');g.off=!$('vSigOn').checked;g.rows=$('vSigRows').checked;vedLsSet('vedSig',g)}
+function vedSigDel(){if(confirm('Удалить подпись из этого браузера?')){localStorage.removeItem('vedSig');vedSigUi()}}
+function vedSigFile(inp){
+  var f=inp.files&&inp.files[0];inp.value='';if(!f)return;
+  var img=new Image(),url=URL.createObjectURL(f);
+  img.onload=function(){var r=vedSigClean(img);URL.revokeObjectURL(url);
+    if(!r){alert('Подпись на фото не найдена');return}
+    var old=vedLs('vedSig');r.rows=!!old.rows;vedLsSet('vedSig',r);
+    if(!vedLs('vedSig').base64)alert('Не удалось сохранить подпись в браузере');vedSigUi()};
+  img.onerror=function(){alert('Не удалось открыть файл как картинку')};img.src=url;
 }
 function vedNum(x){var s=String(x==null?'':x).trim().replace(',','.').replace(/%$/,'');return s===''?null:(isFinite(+s)?+s:NaN)}
 function vedGrade(inp){
@@ -80,6 +131,7 @@ function vedMake(){
   var common=vedLs('ved'),specs=common.specs||{},dir=vedDir(VED.group);if(dir&&meta.specialty)specs[dir]=meta.specialty;
   vedLsSet('ved',{teacher:meta.teacher,deputy:meta.deputy,specs:specs});
   vedLsSet('ved|'+VED.group,{number:meta.number,date:meta.date,course:meta.course,semester:meta.semester,discipline:meta.discipline,specialty:meta.specialty});
+  var sg=vedLs('vedSig');if(sg.base64&&!sg.off){meta.signature=sg;meta.signRows=!!sg.rows}
   $('vMsg').textContent='Формирую файл…';
   vedLoadExcel(function(){
     Vedomost.build(meta,st).then(function(buf){

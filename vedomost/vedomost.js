@@ -228,6 +228,18 @@
     merge(`A${P + 3}:D${P + 3}`, 'A' + (P + 3), 'Заместитель директора по УР', left);
     merge(`E${P + 3}:G${P + 3}`, 'E' + (P + 3), meta.deputy || '', center);
 
+    // Подпись (картинка PNG с прозрачным фоном): meta.signature = {base64, w, h}; meta.signRows — ещё и в каждой строке
+    const sig = meta.signature;
+    if (sig && sig.base64 && sig.w && sig.h) {
+      const id = wb.addImage({ base64: sig.base64, extension: 'png' });
+      const fit = (maxW, maxH) => { const k = Math.min(maxW / sig.w, maxH / sig.h); return { width: Math.round(sig.w * k), height: Math.round(sig.h * k) }; };
+      ws.addImage(id, { tl: { col: 2.3, row: P - 1.75 }, ext: fit(140, 48), editAs: 'oneCell' });
+      if (meta.signRows) students.forEach((s, i) => {
+        const e = fit(100, 19);
+        ws.addImage(id, { tl: { col: 7 + Math.max(0.03, 0.5 - e.width / 2 / 117), row: first + i - 1 + 0.05 }, ext: e, editAs: 'oneCell' });
+      });
+    }
+
     ws.pageSetup.printArea = `A1:H${P + 3}`;
     return wb.xlsx.writeBuffer();
   }
