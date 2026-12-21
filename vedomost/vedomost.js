@@ -67,7 +67,7 @@
   async function build(meta, students) {
     const ExcelJS = getExcelJS();
     meta = meta || {};
-    students = (students || []).filter(s => s && String(s.name || '').trim())
+    students = (students || []).filter(s => s && String(s.name || '').trim());
     // Процент в ведомости целый; оценка считается от того же округлённого числа, что стоит в ячейке
     students = students.map(s => {
       const ok = !(s.percent == null || s.percent === '' || isNaN(+s.percent));
