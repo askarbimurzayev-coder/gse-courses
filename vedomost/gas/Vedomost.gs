@@ -26,6 +26,14 @@ function api_vedomost(token, group) {
 }
 
 // РО группы из «Учёт часов»: [{ro, module, title, course, semester, teacher, lastDate}]
+// Название РО без служебных хвостов из РУП: «… || Всего часов за РО 3.1 Определять …» → «РО 3.1 Определять …»
+function _vedTitle(s) {
+  s = String(s || '');
+  var m = s.match(/Всего часов за\s*(.+)$/i); if (m) s = m[1];
+  s = s.split('||')[0].replace(/(\d)\.\s+(\d)/g, '$1.$2').replace(/\s+/g, ' ');
+  return s.replace(/\.{3}$/, '').trim();
+}
+
 function _vedPlan(group) {
   var id = PropertiesService.getScriptProperties().getProperty('SCHEDULE_SS_ID');
   if (!id) return [];
@@ -41,7 +49,7 @@ function _vedPlan(group) {
   // Полные названия РО из «Темы»: по файлу РУП и РО, запасной вариант — только по РО
   var titles = {}, titlesRo = {}, T = rows('Темы');
   if (T) T.v.forEach(function (r) {
-    var ro = _roKey(cell(T, r, 'РО')), name = cell(T, r, 'Название РО в РУП'), file = cell(T, r, 'Файл РУП');
+    var ro = _roKey(cell(T, r, 'РО')), name = _vedTitle(cell(T, r, 'Название РО в РУП')), file = cell(T, r, 'Файл РУП');
     if (!ro || !name) return;
     if (!titles[file + '|' + ro]) titles[file + '|' + ro] = name;
     if (!titlesRo[ro]) titlesRo[ro] = name;
@@ -70,7 +78,7 @@ function _vedPlan(group) {
     if (!ro || seen[ro] || _isExcl(excl, group, roText)) return;
     seen[ro] = 1;
     var j = jr[ro] || {}, file = cell(P, r, 'Файл РУП');
-    var title = titles[file + '|' + ro] || titlesRo[ro] || j.full || roText;
+    var title = titles[file + '|' + ro] || titlesRo[ro] || _vedTitle(j.full) || roText;
     var sem = Number(cell(P, r, 'Сем.')) || 0, course = j.course || '';
     out.push({ro: roText, module: cell(P, r, 'Модуль'), title: title, course: course,
               semester: course && sem ? (course - 1) * 2 + sem : '', teacher: j.teacher || '', lastDate: j.last || ''});

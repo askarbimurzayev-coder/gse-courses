@@ -44,7 +44,7 @@ function vedForm(){
   $('dosBox').innerHTML=h;
   document.querySelectorAll('.vP').forEach(vedGrade);
   // Первый раз для группы — сразу подставить первый РО из «Учёт часов»
-  if(plan.length&&!own.discipline){$('vPlan').value='0';vedApplyPlan(0,false)}
+  if(plan.length&&(!own.discipline||/\|\||Всего часов за/.test(own.discipline))){$('vPlan').value='0';vedApplyPlan(0,false)}
 }
 function vedApplyPlan(i,manual){
   var p=(VED.plan||[])[i];if(!p)return;

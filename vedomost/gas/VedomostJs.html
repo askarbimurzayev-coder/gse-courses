@@ -85,7 +85,14 @@
       },
     });
 
-    const TNR = { name: 'Times New Roman', size: 12 };
+    const TNR = { name: 'Times New Roman', size: 11 };
+    // Сколько строк займёт текст при переносе по словам в ячейке D:H (≈58 знаков в строке при шрифте 11)
+    const lines = (t, per) => String(t || '').split(/\s+/).reduce((a, w) => {
+      if (!w) return a;
+      if (a.cur && a.cur + 1 + w.length > per) { a.n++; a.cur = w.length; } else a.cur += (a.cur ? 1 : 0) + w.length;
+      return a;
+    }, { n: 1, cur: 0 }).n;
+    const rowH = t => Math.max(15.75, 15 * lines(t, 58) + 2);
     const thin = { style: 'thin' };
     const box = { top: thin, left: thin, bottom: thin, right: thin };
     ws.columns = [
@@ -119,7 +126,8 @@
     put('D8', 'Группа:', left); put('E8', meta.group ?? '', center);
 
     const disc = String(meta.discipline || '');
-    ws.getRow(10).height = Math.max(31.5, 16 * Math.ceil(disc.length / 60));
+    ws.getRow(10).height = Math.max(31.5, rowH(disc));
+    ws.getRow(11).height = rowH(meta.specialty);
     merge('B10:C10', 'B10', 'Наименование дисциплины', left);
     merge('D10:H10', 'D10', disc, left);
     merge('B11:C11', 'B11', 'Специальность', left);
