@@ -17,19 +17,25 @@ function vedOpen(){
   google.script.run.withSuccessHandler(function(d){VED=d;vedForm()})
     .withFailureHandler(function(e){$('dosBox').innerHTML='<span class="err">'+esc(e.message)+'</span> <button class="sec" onclick="closeDos()">Закрыть</button>'}).api_vedomost(TOKEN,g);
 }
+// Направление группы для специальности: «АиУ 2-24» → «АиУ»
+function vedDir(g){return String(g).replace(/[\s\d-].*$/,'')}
 function vedForm(){
-  var d=VED,common=vedLs('ved'),own=vedLs('ved|'+d.group),gs=vedGuess(d.group);
+  var d=VED,common=vedLs('ved'),own=vedLs('ved|'+d.group),gs=vedGuess(d.group),dir=vedDir(d.group);
+  var specs=common.specs||{};
   var v=function(k,def){return own[k]!=null&&own[k]!==''?own[k]:(common[k]!=null&&common[k]!==''?common[k]:(def==null?'':def))};
   var today=new Date(),iso=today.getFullYear()+'-'+('0'+(today.getMonth()+1)).slice(-2)+'-'+('0'+today.getDate()).slice(-2);
-  var F=function(id,label,val,extra){return '<label style="display:block;margin:8px 0 3px;font-size:13px;color:var(--muted)">'+label+'</label><input id="'+id+'" value="'+esc(val)+'"'+(extra||'')+'>'};
+  var F=function(id,label,val,extra){return '<div><label for="'+id+'" style="display:block;margin:8px 0 3px;font-size:13px;color:var(--muted)">'+label+'</label><input id="'+id+'" value="'+esc(val)+'"'+(extra||'')+'></div>'};
+  var plan=d.plan||[];
+  var pick=plan.length?'<div><label for="vPlan" style="display:block;margin:8px 0 3px;font-size:13px;color:var(--muted)">РО из «Учёт часов» (заполняет дисциплину, курс, семестр, дату)</label><select id="vPlan" onchange="vedApplyPlan(this.value,true)"><option value="">— выбрать —</option>'+
+    plan.map(function(p,i){return '<option value="'+i+'">'+esc((p.module?p.module+' · ':'')+p.ro)+'</option>'}).join('')+'</select></div>'
+    :'<p style="font-size:12px;color:var(--muted)">'+(d.planErr?'«Учёт часов» не прочитан: '+esc(d.planErr):'В «Учёт часов» нет РО для этой группы.')+'</p>';
   var h='<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:20px;font-weight:700">Зачётная ведомость: '+esc(d.group)+'</div><button class="sec" onclick="closeDos()">✕ Закрыть</button></div>'+
-    '<p style="font-size:13px;color:var(--muted)">Процент — итог из журнала (работы с весами группы). Его можно поправить в таблице ниже; пустое поле — «н/а» (не аттестован). Поля шапки запоминаются в этом браузере.</p>'+
-    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:0 14px">'+
+    '<p style="font-size:13px;color:var(--muted)">Процент — итог из журнала (работы с весами группы). Его можно поправить в таблице ниже; пустое поле — «н/а» (не аттестован). Поля шапки запоминаются в этом браузере.</p>'+pick+
+    '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px">'+
     F('vNum','Номер ведомости',v('number'))+F('vDate','Дата проведения зачёта',v('date',iso),' type="date"')+
     F('vCourse','Курс',v('course',gs.course))+F('vSem','Семестр',v('semester',gs.semester))+'</div>'+
-    F('vDisc','Наименование дисциплины (модуль / РО)',v('discipline'),' list="vRo"')+
-    '<datalist id="vRo">'+(d.ro||[]).map(function(r){return '<option value="'+esc(r)+'">'}).join('')+'</datalist>'+
-    F('vSpec','Специальность',v('specialty'))+F('vTeach','Преподаватель',v('teacher'))+F('vDep','Заместитель директора по УР',v('deputy'));
+    F('vDisc','Наименование дисциплины (модуль / РО)',v('discipline'))+
+    F('vSpec','Специальность ('+esc(dir||'группа')+')',own.specialty||specs[dir]||'')+F('vTeach','Преподаватель',v('teacher'))+F('vDep','Заместитель директора по УР',v('deputy'));
   h+='<h3 style="margin:16px 0 6px">Студенты ('+d.students.length+')</h3><div class="wrap" style="max-height:45vh"><table><tr><th>№</th><th>ФИО</th><th>Процент</th><th>Оценка</th></tr>';
   d.students.forEach(function(s,i){
     h+='<tr><td>'+(i+1)+'</td><td class="name">'+esc(s.name)+'</td><td><input class="vP" data-i="'+i+'" value="'+(s.percent==null?'':s.percent)+'" oninput="vedGrade(this)" style="width:80px"></td><td id="vG'+i+'"></td></tr>';
@@ -37,6 +43,16 @@ function vedForm(){
   h+='</table></div><div style="margin-top:12px"><button onclick="vedMake()">Скачать .xlsx</button> <span id="vMsg"></span></div>';
   $('dosBox').innerHTML=h;
   document.querySelectorAll('.vP').forEach(vedGrade);
+  // Первый раз для группы — сразу подставить первый РО из «Учёт часов»
+  if(plan.length&&!own.discipline){$('vPlan').value='0';vedApplyPlan(0,false)}
+}
+function vedApplyPlan(i,manual){
+  var p=(VED.plan||[])[i];if(!p)return;
+  $('vDisc').value=(p.module?p.module+' / ':'')+p.title;
+  if(p.course)$('vCourse').value=p.course;
+  if(p.semester)$('vSem').value=p.semester;
+  if(p.lastDate&&(manual||!vedLs('ved|'+VED.group).date))$('vDate').value=p.lastDate;
+  if(p.teacher&&!$('vTeach').value.trim())$('vTeach').value=p.teacher;
 }
 function vedNum(x){var s=String(x==null?'':x).trim().replace(',','.').replace(/%$/,'');return s===''?null:(isFinite(+s)?+s:NaN)}
 function vedGrade(inp){
@@ -61,8 +77,9 @@ function vedMake(){
   });
   if(bad.length){$('vMsg').innerHTML='<span class="err">Процент 0–100: '+esc(bad.join(', '))+'</span>';return}
   if(!meta.discipline&&!confirm('Не указана дисциплина. Всё равно скачать?'))return;
-  vedLsSet('ved',{specialty:meta.specialty,teacher:meta.teacher,deputy:meta.deputy});
-  vedLsSet('ved|'+VED.group,{number:meta.number,course:meta.course,semester:meta.semester,discipline:meta.discipline,specialty:meta.specialty});
+  var common=vedLs('ved'),specs=common.specs||{},dir=vedDir(VED.group);if(dir&&meta.specialty)specs[dir]=meta.specialty;
+  vedLsSet('ved',{teacher:meta.teacher,deputy:meta.deputy,specs:specs});
+  vedLsSet('ved|'+VED.group,{number:meta.number,date:meta.date,course:meta.course,semester:meta.semester,discipline:meta.discipline,specialty:meta.specialty});
   $('vMsg').textContent='Формирую файл…';
   vedLoadExcel(function(){
     Vedomost.build(meta,st).then(function(buf){
