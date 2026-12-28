@@ -3496,6 +3496,36 @@ m.bank=[
  ['Почему обычный телефон не берут в зону 1?','Он не взрывозащищён',['Там нет связи','Он отвлекает прибор','Его украдут'],'Нужен аппарат со знаком Ex.'],
  ['Можно ли самому просверлить корпус Ex d под второй кабель?','Нет, защита пропадёт',['Да, если сверло острое','Да, если отверстие маленькое','Да, если потом покрасить'],'Корпус испытан только в заводском виде.']];
 }
+/* ───── Надёжное сохранение: старые записи под фамилией, прогресс по темам на сайте, предупреждение ───── */
+let srvState=null,stateSent=null,unsent=0;
+const words=s=>String(s).toLowerCase().replace(/[әғқңөұүһіё]/g,c=>'агкноуухие'['әғқңөұүһіё'.indexOf(c)]).split(/\s+/).filter(Boolean);
+const sameMan=(typed,fio)=>{const t=words(typed),f=words(fio);return t.length>=2&&t.every(w=>f.includes(w));};
+function join(to,from){for(const k in from.r)to.r[k]=Math.max(to.r[k]??0,+from.r[k]||0);mergeC(to,from.c);}
+function mergeC(to,c){to.c=to.c||{};for(const m in c||{}){const a=to.c[m]=to.c[m]||{},b=c[m]||{};if(b.th)a.th=[...new Set([...(a.th||[]),...b.th])];for(const k of['lab','ex'])if(typeof b[k]==='number')a[k]=Math.max(a[k]??0,b[k]);}}
+const call0=call;
+call=async function(action,extra,keepalive){const d=await call0(action,extra,keepalive);if(action==='courseHello')srvState=d.state===undefined?undefined:d.state||{};return d;};
+const hello0=hello;
+hello=async function(){if(!await hello0())return false;
+ if(acc&&!acc.preview&&U[cur]){const me=U[cur];
+  for(const k in U)if(k.startsWith('u:')&&sameMan(U[k].n,me.n))join(me,U[k]);
+  stateSent=null;if(srvState){mergeC(me,srvState);stateSent=JSON.stringify(srvState);}
+  save();CV.who=null;mark();send();}
+ return true;};
+const send0=send;
+send=async function(keepalive){await send0(keepalive);
+ if(!acc||acc.preview||!cur||!U[cur]||srvState===undefined)return;
+ const s=JSON.stringify(U[cur].c||{});if(s==='{}'||s===stateSent)return;
+ try{await call('courseState',{state:s},keepalive);stateSent=s;}catch(e){}};
+addEventListener('pagehide',()=>send(true));
+const bar=document.createElement('div');bar.id='unsent';bar.setAttribute('role','status');bar.hidden=true;
+bar.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:50;padding:10px 14px;background:#7a2e1c;color:#fff;font-size:15px;text-align:center';
+document.body.appendChild(bar);
+function warn(){const me=cur&&U[cur];let t='';
+ if(me&&!acc&&Object.keys(me.r).length+Object.keys(me.c||{}).length)t='Работа без связи: результаты только в этом браузере. Откройте курс через сайт GSE, чтобы они сохранились.';
+ else if(me&&acc&&!acc.preview&&waiting().length){unsent=unsent||Date.now();if(net||Date.now()-unsent>30000)t='Не отправлено на сайт: '+waiting().length+'. '+(net?net+'. ':'')+'Не чистите данные браузера, откройте курс заново с сайта GSE.';}
+ else unsent=0;
+ bar.textContent=t;bar.hidden=!t;}
+setInterval(warn,2000);
 $('tC').onclick=()=>view('course');$('tM').onclick=()=>view('map');view('course');$('who').onclick=ask;$('code').onclick=()=>codeBox();list();tip();mark();requestAnimationFrame(frame);begin();
 </script>
 </body>
