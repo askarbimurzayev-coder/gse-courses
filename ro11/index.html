@@ -2670,7 +2670,9 @@ const foot = () => `<div class="foot">RO 1.1 · ${COURSE.built} · <button id="r
 document.addEventListener('click', e => { if (e.target.id === 'reset' && confirm(T('resetQ'))) { const l = P.lang; P = { mods: {}, lang: l }; save(); render(); } });
 
 // переход в игру — только когда курс открыт с сайта (игра лежит рядом: mars/), вход передаётся вместе со ссылкой
-const gameBtn = () => GSE.linked ? `<p style="margin:14px 0 0"><a class="b1 bm" style="text-decoration:none;display:inline-block" href="mars/mars_game.html${GSE.linkHash()}">▶ ${P.lang === 'ru' ? 'В игру «Марс»' : 'Play «Mars»'}</a></p>` : '';
+const gameBtn = () => GSE.linked ? `<p style="margin:14px 0 0"><a class="b1 bm" style="text-decoration:none;display:inline-block" href="mars/mars_game.html${GSE.linkHash()}">▶ ${P.lang === 'ru' ? 'В игру «Марс»' : 'Play «Mars»'}</a></p><p style="margin:8px 0 0;font-size:13px;opacity:.8">${P.lang === 'ru'
+  ? 'Играть можно сразу. Баллы за акт и его зачёт идут в зачёт только после теста по теории этого модуля (от ' + PASS + ' %). Если тест сдан позже игры, откройте игру ещё раз — баллы отправятся.'
+  : 'You can play right away. The scores for an act and its act test count only after you pass the theory test of that module (' + PASS + ' % or more). If you pass the test after playing, open the game again and the scores will be sent.'}</p>` : '';
 function home() {
   $('#main').innerHTML = `<h1>${T('homeT')}</h1><div class="sub">${T('homeS')}</div><div class="mods">` + COURSE.modules.map(m => {
     const t = testBest(m.n) ? { best: testBest(m.n) } : null;
