@@ -47,12 +47,16 @@ button.big{font:600 18px system-ui;padding:14px 28px;border-radius:30px;border:2
 <div id="start"><img class="emb" src="https://askarbimurzayev-coder.github.io/mars-media/assets/emblem.jpg" alt="" onerror="this.remove()"><h1>СОЛ 1</h1><p>Вступление к курсу. Лучше смотреть со звуком и на весь экран.</p>
   <button class="big" id="go">▶ Начать</button><p style="font-size:13px">Пробел — следующая сцена · Esc — пропустить всё</p><p style="font-size:13px"><a href="mars_game.html" style="color:#ffb070">Уже смотрел — сразу в игру →</a></p></div>
 <div id="end"><h1>ЗАДАЧА: НАЙДИ ВОДУ</h1><p style="color:#f3e6dc;font-size:18px">Сол 70. Такой может стать твоя станция — если ты справишься.</p><p>Здесь начинается первая миссия курса.</p>
-  <div><button class="big" id="brfBtn" style="display:none">🎧 Брифинг миссии</button><button class="big" id="again">↻ Смотреть снова</button><button class="big" id="toGame" onclick="location.href='mars_game.html'" style="background:#b4532a;color:#fff">▶ Начать миссию</button></div>
+  <div><button class="big" id="brfBtn" style="display:none">🎧 Брифинг миссии</button><button class="big" id="again">↻ Смотреть снова</button><button class="big" id="toGame" onclick="location.href=GAME" style="background:#b4532a;color:#fff">▶ Начать миссию</button></div>
   <div id="brfBox" style="display:none;width:min(560px,90vw)"><audio id="brf" controls preload="none" style="width:100%"></audio>
   <p style="font-size:13px">Брифинг ЦУПа для новой смены колонистов. Во время прослушивания музыка приглушена.</p></div></div>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
+// в игру — с тем же адресным хвостом (?touch=1, ссылка с портала #t=…); отметка, чтобы игра не вернула сюда
+try{sessionStorage.mars_intro='1';}catch(e){}
+const GAME='mars_game.html'+location.search+location.hash;
+document.querySelectorAll('a[href="mars_game.html"]').forEach(a=>a.href=GAME);
 const cv=$('c'),gl=cv.getContext('webgl',{antialias:true})||cv.getContext('experimental-webgl');
 if(!gl){document.body.innerHTML='<p style="padding:40px">WebGL не поддерживается на этом компьютере.</p>';throw 0;}
 
@@ -130,8 +134,9 @@ for(const s of [1,-1]){SHIP.box(-6,s*6,0,10,.12,3.6,BLUE);SHIP.box(-6,s*2.5,0,.4
 SHIP.box(6,0,0,3.6,3.6,3.6,GOLD);SHIP.up();
 // посадочный модуль: ось Y, теплозащитный экран внизу
 const LANDER=new Mesh();
-LANDER.cone([0,0,0],[0,-.7,0],2.3,1.2,20,[.45,.32,.22],true);   // экран
-LANDER.cone([0,0,0],[0,2.6,0],2.1,1.4,20,WHITE,true);LANDER.cone([0,2.6,0],[0,3.3,0],1.4,.7,20,GREY,true);
+LANDER.cone([0,0,0],[0,-.7,0],2.3,1.2,20,[.75,.25,.12],true);   // экран
+LANDER.cone([0,0,0],[0,2.6,0],2.1,1.4,20,[.34,.29,.25],true);LANDER.cone([0,2.6,0],[0,3.3,0],1.4,.7,20,DARK,true);
+LANDER.cone([0,0,0],[0,.35,0],2.2,2.14,20,GOLD,false);
 LANDER.box(0,1.3,2.05,1.1,1.5,.25,DARK);                        // люк
 for(const [a,b] of [[1,1],[1,-1],[-1,1],[-1,-1]])LANDER.cone([a*1.4,.6,b*1.4],[a*2.6,-1.6,b*2.6],.12,.12,6,DARK);
 LANDER.up();
@@ -139,23 +144,6 @@ const FLAME=new Mesh();FLAME.cone([0,0,0],[0,-1,0],.55,0,12,[1,1,1],true);FLAME.
 const CHUTE=new Mesh();CHUTE.sphere([0,0,0],1,6,16,[.95,.45,.2],true);
 for(let k=0;k<8;k++){const a=k/8*6.2832;CHUTE.cone([Math.cos(a)*.98,0,Math.sin(a)*.98],[0,-1.9,0],.006,.006,3,[.9,.9,.9]);}CHUTE.up();
 const MARS=new Mesh();MARS.sphere([0,0,0],60,64,96,[1,1,1]);MARS.up();
-
-// ───────── рельеф места посадки (голая равнина) ─────────
-function hash(i,j){let n=Math.imul(i,374761393)+Math.imul(j,668265263)|0;n=Math.imul(n^(n>>>13),1274126177);n^=n>>>16;return (n>>>0)/4294967295;}
-function vnj(x,z){const i=Math.floor(x),j=Math.floor(z);let fx=x-i,fz=z-j;fx=fx*fx*(3-2*fx);fz=fz*fz*(3-2*fz);const a=hash(i,j),b=hash(i+1,j),c=hash(i,j+1),d=hash(i+1,j+1);return a+(b-a)*fx+(c-a)*fz+(a-b-c+d)*fx*fz;}
-function fbm(x,z){let s=0,a=.5,f=1/260;for(let o=0;o<6;o++){s+=a*vnj(x*f+o*17.3,z*f-o*9.1);a*=.5;f*=2.03;}return s;}
-let seed=11;const rnd=()=>(seed=(Math.imul(seed,1103515245)+12345)>>>0)/4294967296;
-const CR=[];for(let k=0;k<40;k++){const r=k<4?60+rnd()*70:6+rnd()*40;CR.push([(rnd()-.5)*1300,(rnd()-.5)*1300,r,r*(.22+rnd()*.1)]);}
-function hRaw(x,z){let h=(fbm(x,z)-.5)*85+42*Math.pow(vnj(x/650+3.1,z/650+8.7),3)-10;h+=.7*Math.sin(x*.06+z*.025+6*vnj(x/90,z/90));
-  for(const [cx,cz,r,dp] of CR){const dx=x-cx,dz=z-cz,d2=(dx*dx+dz*dz)/(r*r);if(d2>4)continue;const d=Math.sqrt(d2);if(d<1)h-=dp*(1-d2);const q=(d-1)/.25;h+=dp*.38*Math.exp(-q*q);}return h;}
-const H0=hRaw(0,0);
-function H(x,z){const h=hRaw(x,z),dd=Math.hypot(x,z);const w=1-Math.min(1,Math.max(0,(dd-30)/30));return h+(H0-h)*w*w*(3-2*w);}
-const TER=(()=>{const V=256,S=1200,st=S/(V-1),pos=new Float32Array(V*V*3),nor=new Float32Array(V*V*3),hs=new Float32Array(V*V);
-  for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,x=-S/2+i*st,z=-S/2+j*st;hs[k]=H(x,z);pos[k*3]=x;pos[k*3+1]=hs[k];pos[k*3+2]=z;}
-  for(let j=0;j<V;j++)for(let i=0;i<V;i++){const k=j*V+i,hl=hs[j*V+Math.max(i-1,0)],hr=hs[j*V+Math.min(i+1,V-1)],hd=hs[Math.max(j-1,0)*V+i],hu=hs[Math.min(j+1,V-1)*V+i];
-    const n=norm([hl-hr,2*st,hd-hu]);nor[k*3]=n[0];nor[k*3+1]=n[1];nor[k*3+2]=n[2];}
-  const idx=new Uint16Array((V-1)*(V-1)*6);let p=0;for(let j=0;j<V-1;j++)for(let i=0;i<V-1;i++){const a=j*V+i,b=a+1,c=a+V,d=c+1;idx[p++]=a;idx[p++]=c;idx[p++]=b;idx[p++]=b;idx[p++]=c;idx[p++]=d;}
-  return {pb:buf(pos),nb:buf(nor),ib:buf(idx,gl.ELEMENT_ARRAY_BUFFER),cnt:idx.length};})();
 
 // ───────── звёзды и частицы ─────────
 const STARS=(()=>{const n=2500,a=new Float32Array(n*4);for(let i=0;i<n;i++){const u=Math.random()*2-1,t=Math.random()*6.2832,r=Math.sqrt(1-u*u);
@@ -242,41 +230,7 @@ const SCENES=[
    plasma.step(dt,.5);const sh=shake(heat*.35);setCam(add([L[0]+3,L[1]+3,L[2]+13],sh),add(L,[0,-.5,-6]),.95);
    gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);stars(1-k);planet(model([0,0,0],.2,.3+t*.01));
    lit(LANDER,model(L,Math.PI/2,0,.9),{amb:.18,emis:heat*.45,ecol:[1,.45,.15]});plasma.draw(VP,[1,.42,.1],.55,true,.55);
-   if(t>10.5)fadeTo(1);}},
- {dur:22,name:'landing',enter(){SUN=SUN_GROUND;fadeTo(0);cap('Парашют. Высота 2 км','РАВНИНА АЦИДАЛИЯ · СОЛ 1');setRumble(.18,350);dust.p=[];fire.p=[];this.landed=false;this.chute=null;},
-  update(t,dt){const g=H0;let y;
-   const GL=g+1.6,yy=Math.max(GL,t<9?g+260-t*20:g+80-80*ease((t-9)/8));const L=[0,yy,0];
-   if(t>=9&&!this.chute){this.chute={p:[0,yy+15,0],v:[3,8,1]};cap('Сброс парашюта. Тормозные двигатели','ВЫСОТА 80 М');beep(600,.15);}
-   const burn=t>=9&&yy>GL+.01;if(burn){setRumble(.45,700);for(let i=0;i<10;i++)fire.emit([L[0]+(Math.random()-.5)*1.5,L[1]-1.6,L[2]+(Math.random()-.5)*1.5],[0,-22,0],.35,6);
-     if(yy<g+28)for(let i=0;i<30;i++){const a=Math.random()*6.2832,r=Math.random()*6;dust.emit([Math.cos(a)*r,g+.6,Math.sin(a)*r],[Math.cos(a)*(10+Math.random()*16),2+Math.random()*7,Math.sin(a)*(10+Math.random()*16)],2.6+Math.random()*2,2);}}
-   if(!burn&&t>9&&!this.landed){this.landed=true;thump();setRumble(.08,200);cap('Посадка','СОЛ 1 · 07:58');}
-   fire.step(dt,1);dust.step(dt,1.1,-.6);
-   const sh=burn?shake(.15):[0,0,0];let e,tg;if(t<8.5){e=[L[0]+26,L[1]+8,L[2]+30];tg=[L[0],L[1]-4,L[2]];}else{e=add([38,g+3.5,48],sh);tg=[L[0],Math.max(L[1],g+3),L[2]];}setCam(e,tg,.95);
-   const fog=[.78,.58,.42];gl.clearColor(.78,.58,.42,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-   const pitch=Math.atan2(tg[1]-e[1],Math.hypot(tg[0]-e[0],tg[2]-e[2]));sky(fog,pitch);
-   lit(TER,I4,{ter:1,fog,fogD:.0016,amb:.45});lit(LANDER,model(L),{fog,fogD:.0016});
-   if(t<9)lit(CHUTE,model([L[0],L[1]+15,L[2]],0,0,6.5),{fog,fogD:.0016});
-   else if(this.chute){const c=this.chute;c.v[1]-=2.5*dt;c.p=add(c.p,c.v.map(x=>x*dt));lit(CHUTE,model(c.p,.4,0,6.5),{fog,fogD:.0016});}
-   if(burn)lit(FLAME,model([L[0],L[1]-1,L[2]],0,0,1.6+Math.random()*.5),{emis:1,ecol:[1,.75,.35]});
-   fire.draw(VP,[1,.6,.25],1.1,true,.8);dust.draw(VP,[.62,.42,.30],3.2,false,.55);
-   if(t>20.5)fadeTo(1);}},
- {dur:24,name:'helmet',enter(){SUN=SUN_GROUND;fadeTo(0);cap('');setRumble(.04,150);dust.p=[];
-   $('dl').style.display=$('dr').style.display='block';$('dl').classList.remove('open');$('dr').classList.remove('open');
-   $('hl').innerHTML='O₂ <b id="o2">100</b> %<br>ЗАПАС: 30 СОЛОВ<br>ДАВЛ. СКАФ. 29 кПа';$('hr').innerHTML='СНАРУЖИ −63 °C<br>ДАВЛЕНИЕ 0,6 кПа<br>СВЯЗЬ: ЗАДЕРЖКА 20 МИН';$('hmsg').textContent='';$('hobj').style.opacity=0;this.typed=0;this.k=0;},
-  update(t){if(t>1.2&&!this.k){this.k=1;$('dl').classList.add('open');$('dr').classList.add('open');beep(220,.4,.05);}
-   if(t>3&&this.k===1){this.k=2;$('helmet').style.opacity=1;beep(880,.12);setTimeout(()=>beep(1320,.12),160);}
-   const msg='ЦУП: Инженер, добро пожаловать на Марс. Сканер видит лёд в трёхстах метрах к северо-востоку. Без воды не будет кислорода. Первая задача — вода.';
-   if(t>9){const n=Math.min(msg.length,Math.floor((t-9)*28));if(n>this.typed){this.typed=n;$('hmsg').textContent=msg.slice(0,n);if(n%3===0)beep(1600,.02,.02);}}
-   if(t>16.5&&this.k===2){this.k=3;$('hobj').textContent='▶ ЗАДАЧА: НАЙДИ ВОДУ';$('hobj').style.opacity=1;beep(660,.2);setTimeout(()=>beep(990,.3),220);}
-   const k=ease((t-2.5)/6),g=H0,e=[lerp(0,1.2,k),g+lerp(3.2,1.75,k)+Math.sin(t*1.7)*.02*k,lerp(2.4,9,k)],dir=[.55,-.08+.05*k,1];
-   setCam(e,add(e,dir),1.05);const fog=[.78,.58,.42];gl.clearColor(.78,.58,.42,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);sky(fog,-.06);
-   lit(TER,I4,{ter:1,fog,fogD:.0016,amb:.45});
-   const o2=$('o2');if(o2)o2.textContent=(100-t*.05).toFixed(1);if(t>22.5)fadeTo(1);},
-  exit(){$('dl').style.display=$('dr').style.display='none';$('helmet').style.opacity=0;}},
- {dur:7.5,name:'outside',enter(){const v=$('vid');v.src='https://askarbimurzayev-coder.github.io/mars-media/assets/landed.mp4';v.style.display='block';v.currentTime=0;v.play().catch(()=>{});fadeTo(0);
-   cap('Инженер миссии «Жер-1». Первый шаг','СОЛ 1 · 08:20');setRumble(.05,140);},
-  update(t){gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);if(t>6.6)fadeTo(1);},
-  exit(){const v=$('vid');v.pause();v.style.display='none';cap('');}}
+   if(t>10.5)fadeTo(1);}}
 ];
 let si=-1,st=0,last=0,running=false;
 // музыка: Pixabay, delosound «Space Ambient Cinematic» (лицензия Pixabay, без указания автора)

@@ -1,5 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<script>/* вступление всплывает само — один раз за открытие вкладки (перезагрузки внутри игры его не повторяют) */
+try{if(!sessionStorage.mars_intro){sessionStorage.mars_intro='1';location.replace('mars_intro.html'+location.search+location.hash)}}catch(e){}</script>
 <title>Марс · Акт 0 «Найди воду»</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,'Segoe UI',sans-serif;color:#f3e6dc}
@@ -168,7 +170,7 @@ table.t{border-collapse:collapse;margin:8px 0;font-size:14px}table.t td,table.t 
   <div class="acts"><span id="zTitle">📝 Зачёты: </span><button data-zgo="1">1 · TT-101</button><button data-zgo="2">2 · LT-201</button><button data-zgo="3">3 · PT-301</button><button data-zgo="4">4 · AT-401</button><button data-zgo="5">5 · PT-501</button><button data-zgo="6">6 · TT-601</button><button data-zgo="7">7 · LT-701</button></div>
   <p id="exWhy" style="font-size:13px;color:#c8a88e;margin:4px 0"></p>
   <p style="font-size:14px;margin:6px 0"><button id="gseB" style="font:inherit;padding:6px 14px;border-radius:8px;border:1px solid #8a5a3a;background:#3a2015;color:#ffd9b0;cursor:pointer"></button> <a id="toCourse" href="../" style="display:none;color:#ffb070;margin-left:10px">📘 К теории курса</a></p>
-  <p style="font-size:14px"><a href="mars_intro.html" style="color:#ffb070">🎬 Смотреть вступление (~2 мин)</a> · Акт 0 «Найди воду» → Акт 1 «Растопи лёд» → Акт 2 «Сохрани воду» → Акт 3 «Магистраль» → Акт 4 «Дыхание» → Акт 5 «Топливо» → Акт 6 «Метан» → Акт 7 «Хранилище» → экзамен «Сол 100»</p>
+  <p style="font-size:14px"><a href="mars_intro.html" style="color:#ffb070">🎬 Смотреть вступление (~1 мин)</a> · Акт 0 «Найди воду» → Акт 1 «Растопи лёд» → Акт 2 «Сохрани воду» → Акт 3 «Магистраль» → Акт 4 «Дыхание» → Акт 5 «Топливо» → Акт 6 «Метан» → Акт 7 «Хранилище» → экзамен «Сол 100»</p>
   <p style="font-size:13px;color:#a88a74">Прототип. Лучше со звуком. Клик по экрану — захват мыши, Esc — меню. · <a href="#" id="resetAll" style="color:#a88a74">↺ Сбросить звёзды, бонусы и зачёты</a></p>
 </div>
 <div id="menu"><h2>ПАУЗА</h2>
