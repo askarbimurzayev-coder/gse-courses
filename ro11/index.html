@@ -2392,6 +2392,7 @@ const isPreview = () => !!(A && A.preview);
 const userName = () => A ? A.name : local;
 const site = item => (A && A.res && +A.res[item]) || 0;                    // балл, уже записанный на сайте
 const examOpen = () => isTeacher() || !!(A && A.exam);                     // экзамен открывает преподаватель на сайте
+const samLeft = n => (A && A.sam && +A.sam[n]) || 0;               // сколько самари модуля ещё не сдано
 const linkHash = () => LINK ? '#t=' + LINK.t + '&api=' + encodeURIComponent(LINK.api) + '&c=' + LINK.c : '';
 
 let opt = { items: () => [], ru: () => true, change() { } }, err = '', last = null, busy = false, ready = !!A;
@@ -2405,7 +2406,7 @@ function adopt(from, to) {
 }
 async function hello() {
   const h = await call('courseHello');
-  const n = { t: LINK.t, id: h.seed ? 'gse:' + h.seed : 'gse:preview', name: h.name, preview: !!h.preview, res: h.results || (A && A.res) || {}, exam: !!h.examOn };
+  const n = { t: LINK.t, id: h.seed ? 'gse:' + h.seed : 'gse:preview', name: h.name, preview: !!h.preview, res: h.results || (A && A.res) || {}, exam: !!h.examOn, sam: h.samari || null };
   const first = !A;
   if (first) adopt('::' + account, '::' + n.id);   // пройденное до ответа сайта — в прогресс этого студента
   A = n; ready = true; err = ''; ss.set(K_ACC, n);
@@ -2473,10 +2474,10 @@ function init(o) {
   if (!LINK) return;
   connect().then(() => sync());
   setInterval(() => sync(), 15000);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) sync(true); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) sync(true); else connect(); });   // вернулся с сайта — обновить самари
 }
 
-return { codeHash, linked, account, suffix, isTeacher, isPreview, userName, site, examOpen, linkHash, sync, resultCode, openPanel, init };
+return { codeHash, linked, account, suffix, isTeacher, isPreview, userName, site, examOpen, samLeft, linkHash, sync, resultCode, openPanel, init };
 })();
 // ═════ ядро курса: прогресс, модули, слайды, проверка себя, тест модуля ═════
 const $ = (s, r = document) => r.querySelector(s);
@@ -2511,7 +2512,10 @@ const hasTheory = m => m.topics.some(t => t.slides.en.length);
 const testBest = n => Math.max((MP(n).test || {}).best || 0, GSE.site('T' + n));   // лучший балл: здесь или уже на сайте
 const passed = n => testBest(n) >= PASS;
 // с сайта GSE модули открываются по порядку (тест предыдущего ≥ 80 %); у преподавателя и в файле без сайта открыто всё
+const samDue = n => GSE.linked && !GSE.isTeacher() && passed(n) && GSE.samLeft(n) > 0;
 const unlocked = m => m.n === 0 || !GSE.linked || GSE.isTeacher() || passed(m.n - 1) || passed(m.n);
+const samMsg = n => P.lang === 'ru' ? `Сдайте самари модуля M${n} (осталось ${GSE.samLeft(n)}): сайт GSE, вкладка «Самари». Пока не сданы самари всех модулей, экзамен не откроется.`
+  : `Do the summaries of module M${n} (${GSE.samLeft(n)} left): GSE site, «Самари» tab. The exam opens only when the summaries of all modules are done.`;
 
 // ── генерируемые вопросы (шаблоны из файлов тем: type "gen") ──
 const rnd = ([a, b, s]) => { const k = Math.round((b - a) / s); return +(a + s * Math.floor(Math.random() * (k + 1))).toFixed(6); };
@@ -2656,7 +2660,7 @@ function render() {
   if (!hasTheory(m)) { $('#main').innerHTML = h + `<div class="card" style="margin-top:18px"><p class="soon">${T('soon')}.</p></div>` + foot(); return; }
   if (!unlocked(m)) { $('#main').innerHTML = h + `<div class="card" style="margin-top:18px"><p>🔒 ${T('locked')}</p><button class="b1" id="prevT">${T('test')}: M${m.n - 1} →</button></div>` + foot(); $('#prevT').onclick = () => { V = { m: m.n - 1, step: 'test', topic: 0, slide: 0, run: null }; render(); }; return; }
   const steps = [['theory', T('theory'), T('theoryS')], ['practice', T('practice'), pracLine(m)], ['check', T('check'), T('checkS')], ['test', T('test'), testLine(m)]];
-  h += `<div class="steps">${steps.map(([k, t, s], i) => `<button class="step ${V.step === k ? 'on' : ''}" data-s="${k}"><div class="t">${i + 1}. ${t}</div><div class="s">${s}</div></button>`).join('')}</div><div id="body"></div>` + foot();
+  h += `<div class="steps">${steps.map(([k, t, s], i) => `<button class="step ${V.step === k ? 'on' : ''}" data-s="${k}"><div class="t">${i + 1}. ${t}</div><div class="s">${s}</div></button>`).join('')}</div>${samDue(m.n) ? `<div class="card" style="margin-bottom:14px"><p>📝 ${samMsg(m.n)}</p></div>` : ''}<div id="body"></div>` + foot();
   $('#main').innerHTML = h;
   document.querySelectorAll('.step').forEach(b => b.onclick = () => { V.step = b.dataset.s; V.run = null; render(); });
   ({ theory, practice, check, test })[V.step](m);
@@ -3679,6 +3683,7 @@ function test(m) {
       `<div class="nav"><span class="dots"></span><button class="b" id="rt">${T('again')}</button></div>`;
     $('#rt').onclick = () => { V.run = 1; render(); };
     if (passed(m.n)) renderTabs();
+    if (samDue(m.n)) $('#qbox .res').insertAdjacentHTML('afterend', `<p>📝 ${samMsg(m.n)}</p>`);
   } });
 }
 
